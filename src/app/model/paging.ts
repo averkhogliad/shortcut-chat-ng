@@ -6,6 +6,6 @@ export class Page<E> {
 
 export class Slice<E> {
   constructor(readonly data: Array<E>,
-              readonly nextToken: string) {
+              readonly next: string | null = null) {
   }
 }

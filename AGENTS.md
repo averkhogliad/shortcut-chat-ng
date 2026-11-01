@@ -80,7 +80,6 @@
 ## Известные пробелы документации
 
 - Нет frontend Specs по auth/session и chat UI/SSE; SSE-контракт не определён в backend REST Spec.
-- Frontend Spec требует `next`; текущий клиент всё ещё читает `nextToken`; переход — отдельная задача изменения клиента.
 - Точные поля `ChatListItem`/`ChatDetails`, преобразование `createdAt`, клиентская обработка `ProblemDetail` и реализация создания чата требуют отдельных решений.
 - Процедура проверки вынесена в `.agents/procedures/verification.md`; это процессная часть, не Rule. Отдельного test-style и CI нет.
 - `README.md` — устаревшая генерация Angular CLI; источником истины не является.

@@ -51,7 +51,7 @@ export class TestPageComponent implements OnInit, OnDestroy {
   readonly chats = signal<Array<Chat>>([]);
   readonly loading = signal(true);
   readonly hasMore = signal(false);
-  private nextToken: string = '';
+  private next: string | null = null;
 
   // chat
   readonly currentChat: Signal<Chat | undefined>;
@@ -107,7 +107,13 @@ export class TestPageComponent implements OnInit, OnDestroy {
     this.eventSource.addEventListener('message', evt => {
       evt.preventDefault();
       console.log(`EVENT: ${evt.data}`);
-      const data = JSON.parse(evt.data);
+      let data: any;
+      try {
+        data = JSON.parse(evt.data);
+      } catch (e) {
+        console.warn('Cannot parse notification payload', e);
+        return;
+      }
       if (Array.isArray(data)) {
         data.forEach((evt: any) => this.events$.next(evt));
       } else {
@@ -137,7 +143,7 @@ export class TestPageComponent implements OnInit, OnDestroy {
   }
 
   loadNextChat() {
-    this.doLoadChats(this.nextToken);
+    this.doLoadChats(this.next ?? undefined);
   }
 
   private doLoadChats(token?: string) {
@@ -146,10 +152,11 @@ export class TestPageComponent implements OnInit, OnDestroy {
       .subscribe({
         next: res => {
           this.chats.update(arr => arr.concat(res.data));
-          this.hasMore.update(() => !!res.nextToken);
-          this.nextToken = res.nextToken;
+          this.hasMore.update(() => !!res.next);
+          this.next = res.next;
         },
         error: err => {
+          this.loading.set(false);
           alert(err);
         },
         complete: () => {
@@ -169,7 +176,6 @@ export class TestPageComponent implements OnInit, OnDestroy {
   }
 
   private doLoadMessages(chatId: string) {
-    this.loading.set(true);
     this.chatService.messages(chatId)
       .subscribe({
         next: res => this.messages.update(arr => arr.concat(res.data.reverse())),

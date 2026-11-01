@@ -51,8 +51,8 @@ export class ChatPageComponent implements OnInit {
         filter(it => it !== undefined),
         distinctUntilChanged(),
         switchMap(token => this.loadNextPortion(token)),
-        tap(it => this.lastToken = it.nextToken),
-        tap(it => this.hasMore.update(() => !!it.nextToken)),
+        tap(it => this.lastToken = it.next ?? ''),
+        tap(it => this.hasMore.update(() => !!it.next)),
         map(it => this.accumulator = this.accumulator.concat(it.data)),
       );
 

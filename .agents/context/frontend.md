@@ -2,7 +2,7 @@
 
 Справочная карта текущего состояния. Не Rules и не Spec. Нормы — в `.agents/rules/`, требования — в Specs, факты — в коде и тестах.
 
-Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Проверки сборки, тестов и приложения не запускались.
+Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее дерево. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Сборка `npm run build` проходит; тесты `npm test -- --watch=false --browsers=ChromeHeadless` — 61 SUCCESS. Приложение не запускалось.
 
 ## Источники истины
 
@@ -19,8 +19,9 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 - TypeScript 5.7.2, `strict`, `strictTemplates`; RxJS 7.8; сигналы Angular.
 - PrimeNG 19.0.6 (Aura), PrimeIcons 7, Tailwind 4, `tailwindcss-primeui`, PostCSS, SCSS.
 - `@angular/cdk` импортируется напрямую, в `package.json` не объявлен; установлен как peer-зависимость PrimeNG (19.1.4 в `node_modules`).
-- Тесты: Karma 6.4 + Jasmine 5.5. `karma.conf.js` нет; настройки в `angular.json`, headless и coverage явно не заданы.
-- Команды: `npm run build` (`ng build`), `npm test` (`ng test`). Линтера, formatter, отдельного typecheck, e2e и CI нет.
+- Тесты: Karma 6.4 + Jasmine 5.5, поведенческие specs в `src/app/**/*.spec.ts`. `karma.conf.js` нет; headless и single-run задаются флагами, coverage не настроен.
+- Команды: `npm run build` (`ng build`); тесты — `npm test -- --watch=false --browsers=ChromeHeadless`. `npm test` без флагов запускает watch и GUI Chrome. Линтера, formatter, отдельного typecheck, e2e и CI нет.
+- Тестовые дублёры — `src/testing/fakes.ts`; в production-граф не входят.
 - Node.js не зафиксирован: `engines` и `.nvmrc` отсутствуют. Локально используется Node v26.4.0.
 - `.editorconfig` задаёт single quotes для TS, но фактически кавычки в коде смешаны; массовое переформатирование не выполняется.
 
@@ -85,7 +86,7 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 | `Participant` | `id?`, `name`, `email` |
 | `Message` | `id?`, `chat: Ref`, `author: Ref`, `text`, `createdAt: Date` |
 | `User` | `id?`, `name`, `email` |
-| `Slice<E>` | `data`, `nextToken` |
+| `Slice<E>` | `data`, `next` |
 | `Page<E>` | `data`, `total`; в UI не используется |
 
 ### Окружения
@@ -106,7 +107,7 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 
 ### Список чатов
 
-`ChatPageComponent` держит `tokens$` и accumulator. `ngOnInit` отправляет `null`; `ChatService.list` возвращает `Slice`; данные добавляются в accumulator; `lastToken` и `hasMore` берутся из `nextToken`. `loadNext()` отправляет `lastToken`.
+`ChatPageComponent` держит `tokens$` и accumulator. `ngOnInit` отправляет `null`; `ChatService.list` возвращает `Slice`; данные добавляются в accumulator; `lastToken` и `hasMore` берутся из `next`. `loadNext()` отправляет `lastToken`.
 
 ### Просмотр чата
 
@@ -114,7 +115,7 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 
 ### Прототип `/test`
 
-`TestPageComponent` в конструкторе загружает список чатов, детали и сообщения; `CHAT_ID` и `USER_ID` зашиты константами. SSE создаётся в конструкторе через `EventSource`. События `ChatCreated` и `MessagePublished` разбираются по `@type` и добавляются в сигналы; `DebugEvent` только логируется. Реконнекта нет; при `error` и `ngOnDestroy` источник закрывается.
+`TestPageComponent` в конструкторе загружает список чатов, детали и сообщения; `CHAT_ID` и `USER_ID` зашиты константами. SSE создаётся в конструкторе через `EventSource`. События `ChatCreated` и `MessagePublished` разбираются по `@type` и добавляются в сигналы; `DebugEvent` только логируется. Битый JSON игнорируется с предупреждением; загрузка сообщений не влияет на индикатор списка чатов. Реконнекта нет; при `error` и `ngOnDestroy` источник закрывается.
 
 ### Ошибки
 
@@ -129,7 +130,7 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 - `Page` и `Participant[]` в UI не задействованы.
 - `@angular/cdk` не объявлен в `package.json`; состояние `node_modules` влияет на сборку.
 - Нет OpenAPI/Connekt и отдельного API-клиента: URL, типы и маппинг заданы вручную.
-- Тесты сгенерированы и не являются рабочим покрытием: `app.component.spec.ts` обращается к отсутствующим `title` и `h1`; specs компонентов не предоставляют обязательные DI-провайдеры; `TestPageComponent` создаёт `EventSource` в конструкторе. `npm test` может упасть на компиляции или DI; это ограничение тестовой инфраструктуры, а не доказательство ошибки изменения.
+- Покрытие поведенческое, но неполное: 61 spec по header, login, guards, interceptor, сервисам, списку чатов, просмотру чата и `/test`. E2E/smoke, a11y, визуальной регрессии, coverage и CI нет.
 - Нет lint, formatter, отдельного typecheck, e2e и CI. `README.md` упоминает `ng e2e`, но target отсутствует.
 - `Message.createdAt` типизирован `Date`, но runtime-преобразование из строки не выполняется.
 - `UserService` не передаёт `X-User-Id`; SSE не передаёт кастомные заголовки и использует query `userId`.
@@ -148,7 +149,6 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 
 | Тема | Backend Spec / код | Frontend | Последствие |
 |---|---|---|---|
-| Пагинация | `SliceResponse { data, next }` | `Slice { data, nextToken }`; чтение `nextToken` в `chat-page` и `test-page` | Список чатов не переходит на следующую страницу: `nextToken` пуст, `hasMore` = false |
 | Размер страницы | `pageSize` — параметр списков, default 10 | Не передаётся | Client API Mapping Spec фиксирует `pageSize` как optional; при изменении backend Spec потребуется отдельное решение |
 | DTO чата | `ChatListItem {id,name,owner,createdAt}`, `ChatDetails {id,name,owner,members,createdAt}` | `Chat {id,name,participants}` | Client API Mapping Spec допускает отдельные представления и не требует `participants`; точные поля требуют подтверждения |
 | Создание чата | Backend `POST /chats` реализован | `ChatService.create` бросает `Not implemented` | Backend endpoint есть; клиентская реализация не завершена. Это нужно описывать раздельно |
@@ -164,7 +164,7 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 - Как обрабатывать `ProblemDetail` в UI и допустимо ли поведение interceptor с `NEVER`.
 - SSE payload, имена событий, порядок, reconnect и гарантии доставки не определены в backend REST Spec; нужен отдельный контракт.
 - Auth/session и chat UI не специфицированы; создавать их Specs преждевременно без согласованных требований.
-- Фактическое поведение `ng serve`, `ng build`, `ng test`, CORS/SSE и production reverse proxy не проверялось.
+- Фактическое поведение `ng serve`, CORS/SSE и production reverse proxy не проверялось. `ng build` и `ng test` проходят.
 - Реальные схемы ответов и коды ошибок backend не проверялись в runtime; источник — backend Spec и код.
 
 ## Карта файлов
@@ -178,4 +178,5 @@ Audit baseline: commit `346b0b7`, дата 2026-10-25. Факты провере
 - `src/app/http/HttpSecurityInterceptor.ts` — глобальная обработка 401/403.
 - `src/app/model/**` — модели и пагинация.
 - `src/environments/**` — адреса сервисов и заголовок identity.
-- `src/app/**/*.spec.ts` — сгенерированные тесты, не рабочее покрытие.
+- `src/app/**/*.spec.ts` — поведенческие тесты.
+- `src/testing/fakes.ts` — тестовые дублёры сервисов, `FakeEventSource`, фабрики данных.
