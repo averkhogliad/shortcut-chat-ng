@@ -179,4 +179,19 @@ describe('TestPageComponent', () => {
     expect(args[1]).toBe('hello');
     expect(component.messages().map(it => it.text)).toEqual(['hello']);
   });
+
+  it('does not send an empty or whitespace-only message', () => {
+    createComponent();
+    chatService.sendMessage.calls.reset();
+
+    const textarea = (fixture.nativeElement as HTMLElement).querySelector('textarea') as HTMLTextAreaElement;
+    const sendButton = (fixture.nativeElement as HTMLElement).querySelector('button') as HTMLButtonElement;
+
+    textarea.value = '';
+    sendButton.click();
+    textarea.value = '   ';
+    sendButton.click();
+
+    expect(chatService.sendMessage).not.toHaveBeenCalled();
+  });
 });
