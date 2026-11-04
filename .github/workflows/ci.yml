@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Check formatting of changed files
+        env:
+          FORMAT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: npm run format:check
+
+      - name: Build
+        run: npm run build
+
+      - name: Provision Chrome
+        run: |
+          set -euo pipefail
+          if command -v google-chrome >/dev/null 2>&1; then
+            chrome_path="$(command -v google-chrome)"
+          elif command -v google-chrome-stable >/dev/null 2>&1; then
+            chrome_path="$(command -v google-chrome-stable)"
+          else
+            sudo apt-get update
+            sudo apt-get install -y google-chrome-stable
+            chrome_path="$(command -v google-chrome-stable)"
+          fi
+          echo "CHROME_BIN=$chrome_path" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: npm test -- --watch=false --browsers=ChromeHeadless
