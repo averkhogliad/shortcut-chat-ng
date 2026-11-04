@@ -9,11 +9,11 @@
 1. Учти уже загруженные Global Rules и этот `AGENTS.md`.
 2. Определи тип работы и выполни обязательный порядок из матрицы до предметного анализа.
 
-| Тип работы | Обязательный порядок до предметного анализа |
-|---|---|
-| Архитектурный анализ | Загрузить соответствующий Skill → прочитать `.agents/context/frontend.md` → прочитать `.agents/rules/architecture/index.md` → открыть релевантные Rules и Specs → изучить код |
+| Тип работы                         | Обязательный порядок до предметного анализа                                                                                                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Архитектурный анализ               | Загрузить соответствующий Skill → прочитать `.agents/context/frontend.md` → прочитать `.agents/rules/architecture/index.md` → открыть релевантные Rules и Specs → изучить код                                                                                             |
 | Планирование и реализация frontend | Загрузить `senior-frontend-developer` → прочитать `.agents/context/frontend.md` → прочитать `.agents/rules/development/index.md` → при затрагивании архитектуры или API прочитать `.agents/rules/architecture/index.md` → открыть релевантные Rules и Specs → изучить код |
-| QA и проектирование тестов | Загрузить `qa-engineer` → прочитать `.agents/context/frontend.md` → прочитать `.agents/rules/testing/index.md` → открыть релевантные правила и `.agents/procedures/verification.md` → изучить тестируемый код |
+| QA и проектирование тестов         | Загрузить `qa-engineer` → прочитать `.agents/context/frontend.md` → прочитать `.agents/rules/testing/index.md` → открыть релевантные правила и `.agents/procedures/verification.md` → изучить тестируемый код                                                             |
 
 Правила применения:
 
@@ -35,7 +35,7 @@
 - Текущая карта frontend — `.agents/context/frontend.md`.
 - Стек, сборка и зависимости — `package.json`, `package-lock.json`, `angular.json`, `tsconfig*.json`.
 - Фактическое поведение — `src/**` и тесты.
-- Проверка изменений — `.agents/procedures/verification.md`.
+- Проверка изменений и гейты — `.agents/procedures/verification.md`; шаги CI — `.github/workflows/ci.yml`.
 
 ## Расхождения
 
@@ -81,5 +81,5 @@
 
 - Нет frontend Specs по auth/session и chat UI/SSE; SSE-контракт не определён в backend REST Spec.
 - Точные поля `ChatListItem`/`ChatDetails`, преобразование `createdAt`, клиентская обработка `ProblemDetail` и реализация создания чата требуют отдельных решений.
-- Процедура проверки вынесена в `.agents/procedures/verification.md`; это процессная часть, не Rule. Отдельного test-style и CI нет.
-- `README.md` — устаревшая генерация Angular CLI; источником истины не является.
+- Процедура проверки вынесена в `.agents/procedures/verification.md`; это процессная часть, не Rule. Отдельного test-style нет: формат задан `conventions.md` и `.prettierrc`, гейты — `package.json` и workflow `CI`.
+- `README.md` описывает фактические команды и окружение; нормы — в `.agents/rules/`, требования — в `openspec/specs/`, карта системы — в `.agents/context/frontend.md`.

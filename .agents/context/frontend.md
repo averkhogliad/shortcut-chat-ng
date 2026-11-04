@@ -2,7 +2,7 @@
 
 Справочная карта текущего состояния. Не Rules и не Spec. Нормы — в `.agents/rules/`, требования — в Specs, факты — в коде и тестах.
 
-Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее дерево. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Сборка `npm run build` проходит; тесты `npm test -- --watch=false --browsers=ChromeHeadless` — 61 SUCCESS. Приложение не запускалось.
+Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее дерево. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Tooling-факты раздела «Стек и проверки» сверены с веткой `exec/tooling-baseline` на коммите `9ee47eb` (2026-11-04). Сборка `npm run build` проходит; `npm run lint` — 0 errors / 59 warnings; `npm run typecheck` — без диагностик; тесты `npm test -- --watch=false --browsers=ChromeHeadless` — 68 SUCCESS. Приложение не запускалось.
 
 ## Источники истины
 
@@ -18,12 +18,13 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 - Angular 19.1, standalone, `bootstrapApplication`, zone.js 0.15.
 - TypeScript 5.7.2, `strict`, `strictTemplates`; RxJS 7.8; сигналы Angular.
 - PrimeNG 19.0.6 (Aura), PrimeIcons 7, Tailwind 4, `tailwindcss-primeui`, PostCSS, SCSS.
-- `@angular/cdk` импортируется напрямую, в `package.json` не объявлен; установлен как peer-зависимость PrimeNG (19.1.4 в `node_modules`).
-- Тесты: Karma 6.4 + Jasmine 5.5, поведенческие specs в `src/app/**/*.spec.ts`. `karma.conf.js` нет; headless и single-run задаются флагами, coverage не настроен.
-- Команды: `npm run build` (`ng build`); тесты — `npm test -- --watch=false --browsers=ChromeHeadless`. `npm test` без флагов запускает watch и GUI Chrome. Линтера, formatter, отдельного typecheck, e2e и CI нет.
+- `@angular/cdk` объявлен в `dependencies` как `^19.1.4`; lockfile резолвит 19.1.4. Импортируется напрямую в `chat-page`, `chat-view-page` и `test-page`.
+- Тесты: Karma 6.4 + Jasmine 5.5, 68 поведенческих specs в `src/app/**/*.spec.ts`; headless single-run — `npm test -- --watch=false --browsers=ChromeHeadless`. `karma.conf.js` нет; coverage не настроен.
+- Команды: `npm ci` — установка по lockfile; `npm run build` (`ng build`); тесты — headless single-run как выше; `npm run lint` (`ng lint`, ESLint 9 flat config; 0 errors, 59 предсуществующих warnings, `no-debugger` остаётся `error`); `npm run typecheck` (`tsc --noEmit` для `tsconfig.app.json` и `tsconfig.spec.json`); `npm run format` и `npm run format:check` (Prettier только по изменённым файлам). `npm test` без флагов запускает watch и GUI Chrome. e2e не настроен.
+- CI — `.github/workflows/ci.yml`: workflow `CI`, один job `quality` (`Quality`) на `ubuntu-latest`; шаги Install dependencies (`npm ci`), Lint, Typecheck, Check formatting of changed files, Build, Provision Chrome, Test.
 - Тестовые дублёры — `src/testing/fakes.ts`; в production-граф не входят.
-- Node.js не зафиксирован: `engines` и `.nvmrc` отсутствуют. Локально используется Node v26.4.0.
-- `.editorconfig` задаёт single quotes для TS, но фактически кавычки в коде смешаны; массовое переформатирование не выполняется.
+- Node.js зафиксирован: `.nvmrc` и `engines.node` — `26.4.0`. `engine-strict` остаётся advisory (`.npmrc` не переопределяет default `false`): другая версия даёт `EBADENGINE`, установка не блокируется. Node 26.4.0 вне официальной матрицы Angular 19 — принятый риск; переход на поддерживаемый LTS — отдельное решение.
+- `.editorconfig` и `.prettierrc` согласованы: single quotes для TS, 2 пробела, `printWidth: 100`, `trailingComma: "all"`, final newline. Prettier запускается только для новых и изменённых файлов; массовое переформатирование не выполняется.
 
 ## Точки входа и маршруты
 
@@ -31,17 +32,17 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 - `src/app/app.config.ts` — провайдеры сервисов, guards, interceptor, router, PrimeNG.
 - `src/app/app.routes.ts` — централизованные маршруты, `withComponentInputBinding()`.
 
-| Путь | Компонент | Guard | Примечание |
-|---|---|---|---|
-| `/` | `HomePageComponent` | — | заглушка |
-| `/chat` | `ChatPageComponent` | `IsAuthorized` | `canActivate` и `canActivateChild`; список чатов |
-| `/chat/:chatId` | `ChatViewPageComponent` | наследует `/chat` | дочерний маршрут |
-| `/login` | `LoginPageComponent` | — | вход по email |
-| `/test` | `TestPageComponent` | `IsAuthorized` | прототип чата |
-| `/error/401` | `Error401Component` | — | переход из interceptor |
-| `/error/403` | `Error403Component` | — | переход из interceptor |
-| `/error/500` | `Error500Component` | — | нигде не используется |
-| `**` | `Error404Component` | — | fallback |
+| Путь            | Компонент               | Guard             | Примечание                                       |
+| --------------- | ----------------------- | ----------------- | ------------------------------------------------ |
+| `/`             | `HomePageComponent`     | —                 | заглушка                                         |
+| `/chat`         | `ChatPageComponent`     | `IsAuthorized`    | `canActivate` и `canActivateChild`; список чатов |
+| `/chat/:chatId` | `ChatViewPageComponent` | наследует `/chat` | дочерний маршрут                                 |
+| `/login`        | `LoginPageComponent`    | —                 | вход по email                                    |
+| `/test`         | `TestPageComponent`     | `IsAuthorized`    | прототип чата                                    |
+| `/error/401`    | `Error401Component`     | —                 | переход из interceptor                           |
+| `/error/403`    | `Error403Component`     | —                 | переход из interceptor                           |
+| `/error/500`    | `Error500Component`     | —                 | нигде не используется                            |
+| `**`            | `Error404Component`     | —                 | fallback                                         |
 
 Маршруты плоские и eager; lazy loading нет.
 
@@ -55,12 +56,12 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 
 Сервисы регистрируются через `InjectionToken` + `*Impl` в `app.config.ts`; потребители используют `@Inject(TOKEN)`.
 
-| Token | Реализация | Файл | Роль |
-|---|---|---|---|
-| `USER_SERVICE` | `UserServiceImpl` | `src/app/service/user.service.ts` | `findById`, `findByEmail`, `create`; `X-User-Id` не передаёт |
-| `CHAT_SERVICE` | `ChatServiceImpl` | `src/app/service/chat.service.ts` | список, детали, сообщения, отправка; `create` бросает `Not implemented`; передаёт `X-User-Id` |
-| `AUTH_SERVICE` | `AuthServiceImpl` | `src/app/service/auth.service.ts` | вход по email, восстановление сессии, выход |
-| `SECURITY_SERVICE` | `SecurityServiceImpl` | `src/app/security/security.service.ts` | `Principal` в `BehaviorSubject`; `current`, `observe`, `authenticate`, `clear` |
+| Token              | Реализация            | Файл                                   | Роль                                                                                          |
+| ------------------ | --------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `USER_SERVICE`     | `UserServiceImpl`     | `src/app/service/user.service.ts`      | `findById`, `findByEmail`, `create`; `X-User-Id` не передаёт                                  |
+| `CHAT_SERVICE`     | `ChatServiceImpl`     | `src/app/service/chat.service.ts`      | список, детали, сообщения, отправка; `create` бросает `Not implemented`; передаёт `X-User-Id` |
+| `AUTH_SERVICE`     | `AuthServiceImpl`     | `src/app/service/auth.service.ts`      | вход по email, восстановление сессии, выход                                                   |
+| `SECURITY_SERVICE` | `SecurityServiceImpl` | `src/app/security/security.service.ts` | `Principal` в `BehaviorSubject`; `current`, `observe`, `authenticate`, `clear`                |
 
 ### Безопасность
 
@@ -78,21 +79,21 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 
 `src/app/model/**`: `Identified`, `Ref`, `Chat`, `Participant`, `Message`, `User`, `Slice`, `Page`. Runtime-маппинга ответов в классы нет, кроме SSE через `Object.assign`.
 
-| Модель | Поля |
-|---|---|
-| `Identified<I>` | `id` |
-| `Ref<I, T>` | `id`; ссылка на сущность |
-| `Chat` | `id?`, `name`, `participants` |
-| `Participant` | `id?`, `name`, `email` |
-| `Message` | `id?`, `chat: Ref`, `author: Ref`, `text`, `createdAt: Date` |
-| `User` | `id?`, `name`, `email` |
-| `Slice<E>` | `data`, `next` |
-| `Page<E>` | `data`, `total`; в UI не используется |
+| Модель          | Поля                                                         |
+| --------------- | ------------------------------------------------------------ |
+| `Identified<I>` | `id`                                                         |
+| `Ref<I, T>`     | `id`; ссылка на сущность                                     |
+| `Chat`          | `id?`, `name`, `participants`                                |
+| `Participant`   | `id?`, `name`, `email`                                       |
+| `Message`       | `id?`, `chat: Ref`, `author: Ref`, `text`, `createdAt: Date` |
+| `User`          | `id?`, `name`, `email`                                       |
+| `Slice<E>`      | `data`, `next`                                               |
+| `Page<E>`       | `data`, `total`; в UI не используется                        |
 
 ### Окружения
 
 - `src/environments/environment.development.ts`: users — `localhost:8080`, chats — `8081`, messages — `8082`, notifications — `8888`.
-- `src/environments/environment.ts`: все сервисы — `'/'`. Конкатенация даёт `//users/...`, `//chats`, `//messages`, `//subscribe`; production-конфигурация не подтверждена рабочей.
+- `src/environments/environment.ts`: все сервисы — `''` (production, стратегия A). Конкатенация даёт `/users/...`, `/chats`, `/messages`, `/subscribe?...` — без ведущего `//` и без дублированного сегмента; публичный origin завершает внешний reverse proxy. Конфигурации proxy в репозитории нет; приёмка статическая, runtime-smoke не выполнялся.
 - Заголовок identity — `environment.security.header`, сейчас `X-User-Id`.
 
 ## Потоки данных
@@ -128,10 +129,10 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 - `ChatService.create` бросает `Error("Not implemented")`; UI создания чата нет.
 - `ChatViewPageComponent.sendMessage` пуст; реальная загрузка сообщений и SSE не подключены.
 - `Page` и `Participant[]` в UI не задействованы.
-- `@angular/cdk` не объявлен в `package.json`; состояние `node_modules` влияет на сборку.
+- `@angular/cdk` объявлен в `dependencies` (`^19.1.4`); версия из lockfile — 19.1.4.
 - Нет OpenAPI/Connekt и отдельного API-клиента: URL, типы и маппинг заданы вручную.
-- Покрытие поведенческое, но неполное: 61 spec по header, login, guards, interceptor, сервисам, списку чатов, просмотру чата и `/test`. E2E/smoke, a11y, визуальной регрессии, coverage и CI нет.
-- Нет lint, formatter, отдельного typecheck, e2e и CI. `README.md` упоминает `ng e2e`, но target отсутствует.
+- Покрытие поведенческое, но неполное: 68 specs по header, login, guards, interceptor, сервисам, списку чатов, просмотру чата и `/test`. E2E/smoke, a11y, визуальной регрессии и coverage нет. Пустой или whitespace-only текст не отправляется: `TestPageComponent.sendMessage` делает ранний возврат.
+- `README.md` описывает фактические команды и окружение. E2E-фреймворк в проекте не настроен.
 - `Message.createdAt` типизирован `Date`, но runtime-преобразование из строки не выполняется.
 - `UserService` не передаёт `X-User-Id`; SSE не передаёт кастомные заголовки и использует query `userId`.
 - `IsAnonymous`, `HasAuthority` и security-директивы не подключены.
@@ -147,14 +148,14 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 
 Это не решения и не новые требования. Нужно отдельное согласование.
 
-| Тема | Backend Spec / код | Frontend | Последствие |
-|---|---|---|---|
-| Размер страницы | `pageSize` — параметр списков, default 10 | Не передаётся | Client API Mapping Spec фиксирует `pageSize` как optional; при изменении backend Spec потребуется отдельное решение |
-| DTO чата | `ChatListItem {id,name,owner,createdAt}`, `ChatDetails {id,name,owner,members,createdAt}` | `Chat {id,name,participants}` | Client API Mapping Spec допускает отдельные представления и не требует `participants`; точные поля требуют подтверждения |
-| Создание чата | Backend `POST /chats` реализован | `ChatService.create` бросает `Not implemented` | Backend endpoint есть; клиентская реализация не завершена. Это нужно описывать раздельно |
-| Ошибки | `ProblemDetail` | Клиент не разбирает; UI — `alert`/`console.log` | Client API Mapping Spec фиксирует `ProblemDetail` как серверный формат; клиентское поведение UI пока не согласовано |
-| CORS/proxy | Backend CORS настроен частично (`notifications` — `allowedOrigins("*")`, MVC — `allowedMethods("*")`) | Frontend proxy нет | Утверждение «нет CORS-конфигурации» было слишком широким; это operational-факт, не API-контракт |
-| Директивы | — | Ранее `conventions.md` утверждал регистрацию в `app.config.ts` | Утверждение удалено; директивы не импортируются и не подключены |
+| Тема            | Backend Spec / код                                                                                    | Frontend                                                                   | Последствие                                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Размер страницы | `pageSize` — параметр списков, default 10                                                             | Не передаётся                                                              | Client API Mapping Spec фиксирует `pageSize` как optional; при изменении backend Spec потребуется отдельное решение      |
+| DTO чата        | `ChatListItem {id,name,owner,createdAt}`, `ChatDetails {id,name,owner,members,createdAt}`             | `Chat {id,name,participants}`                                              | Client API Mapping Spec допускает отдельные представления и не требует `participants`; точные поля требуют подтверждения |
+| Создание чата   | Backend `POST /chats` реализован                                                                      | `ChatService.create` бросает `Not implemented`                             | Backend endpoint есть; клиентская реализация не завершена. Это нужно описывать раздельно                                 |
+| Ошибки          | `ProblemDetail`                                                                                       | Клиент не разбирает; UI — `alert`/`console.log`                            | Client API Mapping Spec фиксирует `ProblemDetail` как серверный формат; клиентское поведение UI пока не согласовано      |
+| CORS/proxy      | Backend CORS настроен частично (`notifications` — `allowedOrigins("*")`, MVC — `allowedMethods("*")`) | Dev-proxy нет; production рассчитан на внешний reverse proxy (стратегия A) | Утверждение «нет CORS-конфигурации» было слишком широким; это operational-факт, не API-контракт                          |
+| Директивы       | —                                                                                                     | Ранее `conventions.md` утверждал регистрацию в `app.config.ts`             | Утверждение удалено; директивы не импортируются и не подключены                                                          |
 
 ## Открытые вопросы
 
@@ -164,7 +165,7 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 - Как обрабатывать `ProblemDetail` в UI и допустимо ли поведение interceptor с `NEVER`.
 - SSE payload, имена событий, порядок, reconnect и гарантии доставки не определены в backend REST Spec; нужен отдельный контракт.
 - Auth/session и chat UI не специфицированы; создавать их Specs преждевременно без согласованных требований.
-- Фактическое поведение `ng serve`, CORS/SSE и production reverse proxy не проверялось. `ng build` и `ng test` проходят.
+- Фактическое поведение `ng serve`, CORS/SSE и production reverse proxy не проверялось. `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format:check` и headless-тесты проходят; production proxy проверен только статически.
 - Реальные схемы ответов и коды ошибок backend не проверялись в runtime; источник — backend Spec и код.
 
 ## Карта файлов

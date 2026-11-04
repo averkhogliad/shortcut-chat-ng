@@ -20,13 +20,23 @@
 
 - База URL — `environment.services.{users,chats,messages,notifications}`; не хардкодь адреса сервисов.
 - Заголовок identity — `environment.security.header`; значение — `accountId` из principal.
-- Production-значение `'/'` даёт пути вида `//users/...`; не считай его эталоном и не исправляй попутно.
+- Production-значение — `''`: пути имеют вид `/users/...`, `/chats`, `/messages`, `/subscribe?...` без ведущего `//`. Публичный origin завершает внешний reverse proxy (стратегия A); префиксы и слэши в коде не добавляй.
+
+## Окружение и инструменты
+
+- Node.js — `26.4.0` (`.nvmrc`, `engines.node`). Зависимости ставь через `npm ci` по lockfile; версии не поднимай без задачи.
+- `engine-strict` остаётся advisory: другая версия Node даёт `EBADENGINE`, установка не блокируется. Не добавляй `.npmrc` и не меняй pin попутно.
+- Проверки: `npm run lint`, `npm run typecheck`, `npm run build`, `npm test -- --watch=false --browsers=ChromeHeadless`; форматирование — `npm run format` и `npm run format:check`. Команды бери из `package.json`, не выдумывай.
+- CI — `.github/workflows/ci.yml`, job `quality`: те же проверки. Локально зелёная проверка не означает, что удалённый прогон зелёный.
 
 ## Стиль
 
 - `.editorconfig`: UTF-8, 2 пробела, final newline, trim trailing whitespace; для TS — single quotes.
+- Формат — Prettier (`.prettierrc`): single quotes, `printWidth: 100`, `trailingComma: "all"`, `endOfLine: auto`; `.prettierignore` исключает `node_modules/`, `dist/`, `.angular/`, `coverage/`, `package-lock.json`, `.execution/`.
+- Prettier применяется только к новым и изменённым файлам (`scripts/format-changed.mjs`); база — `FORMAT_BASE`, в CI — base SHA события, локально — `main`. Массовое переформатирование репозитория не выполняется.
 - Не переформатируй существующие файлы ради единообразия.
-- Линтера, форматтера и typecheck-скрипта нет. Не выдумывай команды.
+- `npm run lint` должен оставаться без errors. 59 предсуществующих warnings — задокументированный baseline в `eslint.config.js`; не добавляй `eslint-disable` и не повышай правила до `error` без задачи.
+- `npm run typecheck` должен проходить без диагностик.
 
 ## Безопасные изменения
 
