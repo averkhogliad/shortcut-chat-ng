@@ -5,7 +5,7 @@ import {
   CdkFixedSizeVirtualScroll,
   CdkVirtualForOf,
   CdkVirtualScrollableElement,
-  CdkVirtualScrollViewport
+  CdkVirtualScrollViewport,
 } from '@angular/cdk/scrolling';
 import { Skeleton } from 'primeng/skeleton';
 import { Chat, Message } from '../../model/chat';
@@ -41,10 +41,9 @@ const CHAT_ID = '0196b112-79fb-7de1-b8dc-0632d35988bb';
     DatePipe,
   ],
   templateUrl: './test-page.component.html',
-  styleUrl: './test-page.component.scss'
+  styleUrl: './test-page.component.scss',
 })
 export class TestPageComponent implements OnInit, OnDestroy {
-
   readonly principal: Signal<Principal | null | undefined>;
 
   // chats
@@ -63,11 +62,13 @@ export class TestPageComponent implements OnInit, OnDestroy {
   private readonly eventSource;
   private readonly events$ = new Subject<any>();
 
-  constructor(@Inject(CHAT_SERVICE)
-              private readonly chatService: ChatService,
-              @Inject(SECURITY_SERVICE)
-              securityService: SecurityService) {
-    console.log("constructor");
+  constructor(
+    @Inject(CHAT_SERVICE)
+    private readonly chatService: ChatService,
+    @Inject(SECURITY_SERVICE)
+    securityService: SecurityService,
+  ) {
+    console.log('constructor');
 
     this.principal = toSignal(securityService.current());
 
@@ -82,29 +83,35 @@ export class TestPageComponent implements OnInit, OnDestroy {
     // Events
     this.events$
       .pipe(
-        filter(evt => evt['@type'] == 'ChatCreated'),
-        map(evt => Object.assign(new Chat(), evt))
+        filter((evt) => evt['@type'] == 'ChatCreated'),
+        map((evt) => Object.assign(new Chat(), evt)),
       )
-      .subscribe(chat => this.chats
-        .update(arr => arr.some(it => it.id === chat.id) ? arr : arr.concat([chat])));
+      .subscribe((chat) =>
+        this.chats.update((arr) =>
+          arr.some((it) => it.id === chat.id) ? arr : arr.concat([chat]),
+        ),
+      );
 
     this.events$
       .pipe(
-        filter(evt => evt['@type'] == 'MessagePublished'),
-        map(evt => Object.assign(new Message(), evt))
+        filter((evt) => evt['@type'] == 'MessagePublished'),
+        map((evt) => Object.assign(new Message(), evt)),
       )
-      .subscribe(message => this.messages
-        .update(arr => arr.some(it => it.id === message.id) ? arr : arr.concat([message])));
+      .subscribe((message) =>
+        this.messages.update((arr) =>
+          arr.some((it) => it.id === message.id) ? arr : arr.concat([message]),
+        ),
+      );
 
     this.events$
-      .pipe(
-        filter(evt => evt['@type'] == 'DebugEvent'),
-      )
-      .subscribe(evt => console.log("tick...", evt));
+      .pipe(filter((evt) => evt['@type'] == 'DebugEvent'))
+      .subscribe((evt) => console.log('tick...', evt));
 
     // TODO: Move to separated component
-    this.eventSource = new EventSource(`${environment.services.notifications}/subscribe?userId=${USER_ID}`);
-    this.eventSource.addEventListener('message', evt => {
+    this.eventSource = new EventSource(
+      `${environment.services.notifications}/subscribe?userId=${USER_ID}`,
+    );
+    this.eventSource.addEventListener('message', (evt) => {
       evt.preventDefault();
       console.log(`EVENT: ${evt.data}`);
       let data: any;
@@ -117,10 +124,10 @@ export class TestPageComponent implements OnInit, OnDestroy {
       if (Array.isArray(data)) {
         data.forEach((evt: any) => this.events$.next(evt));
       } else {
-        console.log("Event data must be array");
+        console.log('Event data must be array');
       }
     });
-    this.eventSource.addEventListener('error', evt => {
+    this.eventSource.addEventListener('error', (evt) => {
       evt.preventDefault();
       console.log('closing EventSource because of error', evt);
       this.eventSource.close();
@@ -129,11 +136,11 @@ export class TestPageComponent implements OnInit, OnDestroy {
 
   // component lifecycle
   ngOnInit(): void {
-    console.log("ngOnInit");
+    console.log('ngOnInit');
   }
 
   ngOnDestroy(): void {
-    console.log('ngOnDestroy')
+    console.log('ngOnDestroy');
     this.eventSource.close();
   }
 
@@ -148,21 +155,20 @@ export class TestPageComponent implements OnInit, OnDestroy {
 
   private doLoadChats(token?: string) {
     this.loading.set(true);
-    this.chatService.list(token)
-      .subscribe({
-        next: res => {
-          this.chats.update(arr => arr.concat(res.data));
-          this.hasMore.update(() => !!res.next);
-          this.next = res.next;
-        },
-        error: err => {
-          this.loading.set(false);
-          alert(err);
-        },
-        complete: () => {
-          this.loading.set(false);
-        }
-      });
+    this.chatService.list(token).subscribe({
+      next: (res) => {
+        this.chats.update((arr) => arr.concat(res.data));
+        this.hasMore.update(() => !!res.next);
+        this.next = res.next;
+      },
+      error: (err) => {
+        this.loading.set(false);
+        alert(err);
+      },
+      complete: () => {
+        this.loading.set(false);
+      },
+    });
   }
 
   // messages
@@ -174,15 +180,15 @@ export class TestPageComponent implements OnInit, OnDestroy {
     if (!message.trim()) {
       return;
     }
-    this.chatService.sendMessage(CHAT_ID, message)
-      .subscribe(it => this.messages.update(arr => arr.concat([it])));
+    this.chatService
+      .sendMessage(CHAT_ID, message)
+      .subscribe((it) => this.messages.update((arr) => arr.concat([it])));
   }
 
   private doLoadMessages(chatId: string) {
-    this.chatService.messages(chatId)
-      .subscribe({
-        next: res => this.messages.update(arr => arr.concat(res.data.reverse())),
-        error: err => alert(err)
-      });
+    this.chatService.messages(chatId).subscribe({
+      next: (res) => this.messages.update((arr) => arr.concat(res.data.reverse())),
+      error: (err) => alert(err),
+    });
   }
 }
