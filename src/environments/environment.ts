@@ -4,9 +4,9 @@ export const environment = {
     // header: 'X-Authentication-Token',
   },
   services: {
-    users: '/',
-    chats: '/',
-    messages: '/',
-    notifications: '/',
+    users: '',
+    chats: '',
+    messages: '',
+    notifications: '',
   }
 };
