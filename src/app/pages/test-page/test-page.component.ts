@@ -171,6 +171,9 @@ export class TestPageComponent implements OnInit, OnDestroy {
   }
 
   sendMessage(message: string) {
+    if (!message.trim()) {
+      return;
+    }
     this.chatService.sendMessage(CHAT_ID, message)
       .subscribe(it => this.messages.update(arr => arr.concat([it])));
   }
