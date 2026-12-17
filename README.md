@@ -1,6 +1,6 @@
 # ClientNg
 
-Frontend of `shortcut-chat`: Angular 19 standalone application (Angular CLI 19.1.7).
+Frontend of `shortcut-chat`: Angular 21 standalone application (Angular CLI 21.2.33).
 
 Sources of truth:
 
@@ -16,7 +16,7 @@ Sources of truth:
 
 `engine-strict` is advisory: the repository has no `.npmrc` override, so npm keeps its default `false`. Installing on a different Node.js version prints an `EBADENGINE` warning but does not block the install.
 
-Node.js `26.4.0` is outside Angular 19's documented support matrix. The pin is intentional for this project; a switch to a supported LTS line is a separate decision, not an incidental change.
+Node.js `26.4.0` is within Angular 21's documented support matrix (`^20.19.0 || ^22.12.0 || >=24.0.0`). The pin is intentional for this project; changing it is a separate decision, not an incidental change.
 
 ## Install
 
@@ -56,12 +56,12 @@ Karma + Jasmine; the suite contains 68 specs and currently passes in full with t
 
 ## Quality gates
 
-| Command                | What it does                                                                                                                                                                                    |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run lint`         | `ng lint` via `eslint.config.js` (ESLint 9 flat config, `angular-eslint`). Fails on errors; the 59 pre-existing findings are `warn` and documented in the config. `no-debugger` stays an error. |
-| `npm run typecheck`    | `tsc --noEmit` for `tsconfig.app.json` and `tsconfig.spec.json`.                                                                                                                                |
-| `npm run format`       | Prettier write mode over changed files only (`scripts/format-changed.mjs`).                                                                                                                     |
-| `npm run format:check` | Prettier check mode over changed files only; exits non-zero when a changed file is not formatted.                                                                                               |
+| Command                | What it does                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run lint`         | `ng lint` via `eslint.config.js` (ESLint 10 flat config, `angular-eslint`). Fails on errors; the 94 pre-existing findings are `warn` and documented in the config. `no-debugger` stays an error. |
+| `npm run typecheck`    | `tsc --noEmit` for `tsconfig.app.json` and `tsconfig.spec.json`.                                                                                                                                 |
+| `npm run format`       | Prettier write mode over changed files only (`scripts/format-changed.mjs`).                                                                                                                      |
+| `npm run format:check` | Prettier check mode over changed files only; exits non-zero when a changed file is not formatted.                                                                                                |
 
 Formatting scope is the changed-file set, not the repository. The helper resolves the base ref in this order: `FORMAT_BASE` environment variable, CI event base SHA, local fallback `main`. It computes `git merge-base` with `HEAD`, takes tracked changed files (`--diff-filter=ACMR`) plus untracked files on local runs, keeps supported extensions, and calls Prettier with `--ignore-unknown`; `package-lock.json` and build output are ignored by `.prettierignore`. An unresolvable base ref fails the check instead of passing silently. A mass reformat is not performed.
 

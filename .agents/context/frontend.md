@@ -2,7 +2,7 @@
 
 Справочная карта текущего состояния. Не Rules и не Spec. Нормы — в `.agents/rules/`, требования — в Specs, факты — в коде и тестах.
 
-Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее дерево. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Tooling-факты раздела «Стек и проверки» сверены с веткой `exec/tooling-baseline` на коммите `9ee47eb` (2026-11-04). Сборка `npm run build` проходит; `npm run lint` — 0 errors / 59 warnings; `npm run typecheck` — без диагностик; тесты `npm test -- --watch=false --browsers=ChromeHeadless` — 68 SUCCESS. Приложение не запускалось.
+Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее дерево. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Tooling-факты раздела «Стек и проверки» сверены с веткой `exec/tooling-baseline` на коммите `9ee47eb` (2026-11-04) и обновлены после апгрейда стека до Angular 21 / PrimeNG 21. Сборка `npm run build` проходит; `npm run lint` — 0 errors / 94 warnings; `npm run typecheck` — без диагностик; тесты `npm test -- --watch=false --browsers=ChromeHeadless` — 68 SUCCESS. Приложение не запускалось.
 
 ## Источники истины
 
@@ -15,15 +15,15 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 
 ## Стек и проверки
 
-- Angular 19.1, standalone, `bootstrapApplication`, zone.js 0.15.
-- TypeScript 5.7.2, `strict`, `strictTemplates`; RxJS 7.8; сигналы Angular.
-- PrimeNG 19.0.6 (Aura), PrimeIcons 7, Tailwind 4, `tailwindcss-primeui`, PostCSS, SCSS.
-- `@angular/cdk` объявлен в `dependencies` как `^19.1.4`; lockfile резолвит 19.1.4. Импортируется напрямую в `chat-page`, `chat-view-page` и `test-page`.
-- Тесты: Karma 6.4 + Jasmine 5.5, 68 поведенческих specs в `src/app/**/*.spec.ts`; headless single-run — `npm test -- --watch=false --browsers=ChromeHeadless`. `karma.conf.js` нет; coverage не настроен.
-- Команды: `npm ci` — установка по lockfile; `npm run build` (`ng build`); тесты — headless single-run как выше; `npm run lint` (`ng lint`, ESLint 9 flat config; 0 errors, 59 предсуществующих warnings, `no-debugger` остаётся `error`); `npm run typecheck` (`tsc --noEmit` для `tsconfig.app.json` и `tsconfig.spec.json`); `npm run format` и `npm run format:check` (Prettier только по изменённым файлам). `npm test` без флагов запускает watch и GUI Chrome. e2e не настроен.
+- Angular 21.2, standalone, `bootstrapApplication`, zone.js 0.16.
+- TypeScript 5.9.3, `strict`, `strictTemplates`; RxJS 7.8; сигналы Angular.
+- PrimeNG 21.1.10 (Aura, `@primeuix/themes`), PrimeIcons 8, Tailwind 4.3, `tailwindcss-primeui` 0.6, PostCSS, SCSS.
+- `@angular/cdk` объявлен в `dependencies` как `^21.2.14`; lockfile резолвит 21.2.14. Импортируется напрямую в `chat-page`, `chat-view-page` и `test-page`.
+- Тесты: Karma 6.4 + Jasmine 6.3 (`jasmine-core` 6.3.0, `@types/jasmine` 6.0.0; `karma-jasmine` 5.1.0 использует вложенный `jasmine-core` 4.6.1), 68 поведенческих specs в `src/app/**/*.spec.ts`; headless single-run — `npm test -- --watch=false --browsers=ChromeHeadless`. `karma.conf.js` нет; coverage не настроен.
+- Команды: `npm ci` — установка по lockfile; `npm run build` (`ng build`); тесты — headless single-run как выше; `npm run lint` (`ng lint`, ESLint 10 flat config; 0 errors, 94 предсуществующих warnings, `no-debugger` остаётся `error`); `npm run typecheck` (`tsc --noEmit` для `tsconfig.app.json` и `tsconfig.spec.json`); `npm run format` и `npm run format:check` (Prettier только по изменённым файлам). `npm test` без флагов запускает watch и GUI Chrome. e2e не настроен.
 - CI — `.github/workflows/ci.yml`: workflow `CI`, один job `quality` (`Quality`) на `ubuntu-latest`; шаги Install dependencies (`npm ci`), Lint, Typecheck, Check formatting of changed files, Build, Provision Chrome, Test.
 - Тестовые дублёры — `src/testing/fakes.ts`; в production-граф не входят.
-- Node.js зафиксирован: `.nvmrc` и `engines.node` — `26.4.0`. `engine-strict` остаётся advisory (`.npmrc` не переопределяет default `false`): другая версия даёт `EBADENGINE`, установка не блокируется. Node 26.4.0 вне официальной матрицы Angular 19 — принятый риск; переход на поддерживаемый LTS — отдельное решение.
+- Node.js зафиксирован: `.nvmrc` и `engines.node` — `26.4.0`. `engine-strict` остаётся advisory (`.npmrc` не переопределяет default `false`): другая версия даёт `EBADENGINE`, установка не блокируется. Node 26.4.0 входит в официальную матрицу Angular 21 (`^20.19.0 || ^22.12.0 || >=24.0.0`); смена pin — отдельное решение.
 - `.editorconfig` и `.prettierrc` согласованы: single quotes для TS, 2 пробела, `printWidth: 100`, `trailingComma: "all"`, final newline. Prettier запускается только для новых и изменённых файлов; массовое переформатирование не выполняется.
 
 ## Точки входа и маршруты
@@ -129,7 +129,7 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 - `ChatService.create` бросает `Error("Not implemented")`; UI создания чата нет.
 - `ChatViewPageComponent.sendMessage` пуст; реальная загрузка сообщений и SSE не подключены.
 - `Page` и `Participant[]` в UI не задействованы.
-- `@angular/cdk` объявлен в `dependencies` (`^19.1.4`); версия из lockfile — 19.1.4.
+- `@angular/cdk` объявлен в `dependencies` (`^21.2.14`); версия из lockfile — 21.2.14.
 - Нет OpenAPI/Connekt и отдельного API-клиента: URL, типы и маппинг заданы вручную.
 - Покрытие поведенческое, но неполное: 68 specs по header, login, guards, interceptor, сервисам, списку чатов, просмотру чата и `/test`. E2E/smoke, a11y, визуальной регрессии и coverage нет. Пустой или whitespace-only текст не отправляется: `TestPageComponent.sendMessage` делает ранний возврат.
 - `README.md` описывает фактические команды и окружение. E2E-фреймворк в проекте не настроен.

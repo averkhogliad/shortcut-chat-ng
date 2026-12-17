@@ -2,12 +2,11 @@ import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 
 import { routes } from './app.routes';
-import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { providePrimeNG } from 'primeng/config';
 import { HasAuthority, IsAnonymous, IsAuthorized } from './security/filters';
 import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 
-import Aura from '@primeng/themes/aura';
+import Aura from '@primeuix/themes/aura';
 import { CHAT_SERVICE, ChatServiceImpl } from './service/chat.service';
 import { SECURITY_SERVICE, SecurityServiceImpl } from './security/security.service';
 import { USER_SERVICE, UserServiceImpl } from './service/user.service';
@@ -27,7 +26,6 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptorsFromDi()),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes, withComponentInputBinding()),
-    provideAnimationsAsync(),
     providePrimeNG({
       ripple: true,
       theme: {
@@ -35,12 +33,12 @@ export const appConfig: ApplicationConfig = {
         options: {
           cssLayer: {
             name: 'primeng',
-            order: 'theme, base, primeng'
+            order: 'theme, base, primeng',
           },
           prefix: 'p',
           darkModeSelector: 'system',
-        }
-      }
-    })
-  ]
+        },
+      },
+    }),
+  ],
 };

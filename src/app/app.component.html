@@ -3,36 +3,36 @@
     <div class="flex h-14 items-center justify-between gap-8 px-4 sm:px-6">
       <div class="flex items-center gap-4">
         <a class="shrink-0 text-gray-600" aria-label="Home" routerLink="/">
-          <HomeIcon/>
+          <svg data-p-icon="home"></svg>
         </a>
       </div>
       <div class="flex items-center gap-6">
         <ng-container *ngIf="!currentPrincipal()">
-          <p-button link routerLink="/login">
-            Login
-          </p-button>
+          <p-button link routerLink="/login"> Login </p-button>
         </ng-container>
 
         <ng-container *ngIf="!!currentPrincipal()">
           <p-button link (click)="menu.toggle($event)">
             {{ currentPrincipal()?.displayName }}
-            <CaretLeftIcon class="scale-75 transition-rotate duration-125"
-                           [class.rotate-90]="menu.visible"
-                           [class.rotate-270]="!menu.visible"
-            />
+            <svg
+              data-p-icon="caret-left"
+              class="scale-75 transition-rotate duration-125"
+              [class.rotate-90]="menu.visible"
+              [class.rotate-270]="!menu.visible"
+            ></svg>
           </p-button>
-<!--          <p-popover #menu styleClass="p-menu p-component" --p-popover-gutter>-->
-<!--            <ul class="p-menu-list">-->
-<!--              <li class="p-menu-item">-->
-<!--                <div class="p-menu-item-content">-->
-<!--                  <a pRipple class="flex items-center p-menu-item-link" (click)="logout()">-->
-<!--                    <span class="pi pi-sign-out"></span>-->
-<!--                    <span class="ml-2">Log out</span>-->
-<!--                  </a>-->
-<!--                </div>-->
-<!--              </li>-->
-<!--            </ul>-->
-<!--          </p-popover>-->
+          <!--          <p-popover #menu styleClass="p-menu p-component" --p-popover-gutter>-->
+          <!--            <ul class="p-menu-list">-->
+          <!--              <li class="p-menu-item">-->
+          <!--                <div class="p-menu-item-content">-->
+          <!--                  <a pRipple class="flex items-center p-menu-item-link" (click)="logout()">-->
+          <!--                    <span class="pi pi-sign-out"></span>-->
+          <!--                    <span class="ml-2">Log out</span>-->
+          <!--                  </a>-->
+          <!--                </div>-->
+          <!--              </li>-->
+          <!--            </ul>-->
+          <!--          </p-popover>-->
           <p-menu #menu popup>
             <ng-template #end>
               <ul class="p-menu-list">
@@ -53,5 +53,5 @@
   </div>
 </header>
 <main class="content pt-18">
-  <router-outlet/>
+  <router-outlet />
 </main>
