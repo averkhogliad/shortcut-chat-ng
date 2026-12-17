@@ -33,7 +33,6 @@ module.exports = tseslint.config(
 
       // Pre-existing violations on the current code base. Kept as warnings so the
       // baseline is green without touching source files; cleanup is a separate task.
-      '@angular-eslint/prefer-inject': 'warn', // 33 findings: legacy constructor injection
       '@typescript-eslint/no-unused-vars': 'warn', // 24 findings: legacy imports/params
       '@typescript-eslint/no-explicit-any': 'warn', // 15 findings: legacy `any` usage
       '@typescript-eslint/no-extra-non-null-assertion': 'warn', // 1 finding: auth.service.ts
@@ -48,7 +47,6 @@ module.exports = tseslint.config(
     rules: {
       // Pre-existing template violations on the current code base; kept visible as
       // warnings so the baseline is green without editing templates.
-      '@angular-eslint/template/prefer-control-flow': 'warn', // 2 findings: app.component.html `*ngIf`
       '@angular-eslint/template/eqeqeq': 'warn', // 6 findings: `==` in templates
       '@angular-eslint/template/click-events-have-key-events': 'warn', // 3 findings
       '@angular-eslint/template/interactive-supports-focus': 'warn', // 3 findings

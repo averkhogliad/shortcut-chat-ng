@@ -3,7 +3,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { CHAT_SERVICE, ChatService, ChatServiceImpl } from './chat.service';
-import { SECURITY_SERVICE, SecurityService, SecurityServiceImpl } from '../security/security.service';
+import {
+  SECURITY_SERVICE,
+  SecurityService,
+  SecurityServiceImpl,
+} from '../security/security.service';
 import { Principal } from '../security/data';
 import { environment } from '../../environments/environment';
 import { chat, message, slice } from '../../testing/fakes';
@@ -19,8 +23,8 @@ describe('ChatServiceImpl', () => {
         { provide: CHAT_SERVICE, useClass: ChatServiceImpl },
         { provide: SECURITY_SERVICE, useClass: SecurityServiceImpl },
         provideHttpClient(),
-        provideHttpClientTesting()
-      ]
+        provideHttpClientTesting(),
+      ],
     });
 
     securityService = TestBed.inject(SECURITY_SERVICE);
@@ -38,7 +42,7 @@ describe('ChatServiceImpl', () => {
 
     const request = http.expectOne(`${environment.services.chats}/chats`);
     expect(request.request.method).toBe('GET');
-    expect(request.request.params.has('lastId')).toBeFalse();
+    expect(request.request.params.has('lastId')).toBe(false);
     expect(request.request.headers.get(environment.security.header)).toBe('user-1');
     request.flush(slice([]));
   });
@@ -46,8 +50,10 @@ describe('ChatServiceImpl', () => {
   it('loads the next page of chats by cursor', () => {
     service.list('chat-1').subscribe();
 
-    const request = http.expectOne(it =>
-      it.url === `${environment.services.chats}/chats` && it.params.get('lastId') === 'chat-1');
+    const request = http.expectOne(
+      (it) =>
+        it.url === `${environment.services.chats}/chats` && it.params.get('lastId') === 'chat-1',
+    );
     request.flush(slice([]));
   });
 
@@ -63,10 +69,12 @@ describe('ChatServiceImpl', () => {
   it('loads chat messages', () => {
     service.messages('chat-1').subscribe();
 
-    const request = http.expectOne(it =>
-      it.url === `${environment.services.messages}/messages`
-      && it.params.get('chat') === 'chat-1'
-      && !it.params.has('lastId'));
+    const request = http.expectOne(
+      (it) =>
+        it.url === `${environment.services.messages}/messages` &&
+        it.params.get('chat') === 'chat-1' &&
+        !it.params.has('lastId'),
+    );
     expect(request.request.headers.get(environment.security.header)).toBe('user-1');
     request.flush(slice([]));
   });
@@ -74,10 +82,12 @@ describe('ChatServiceImpl', () => {
   it('loads the next page of messages by cursor', () => {
     service.messages('chat-1', 'message-1').subscribe();
 
-    const request = http.expectOne(it =>
-      it.url === `${environment.services.messages}/messages`
-      && it.params.get('chat') === 'chat-1'
-      && it.params.get('lastId') === 'message-1');
+    const request = http.expectOne(
+      (it) =>
+        it.url === `${environment.services.messages}/messages` &&
+        it.params.get('chat') === 'chat-1' &&
+        it.params.get('lastId') === 'message-1',
+    );
     request.flush(slice([]));
   });
 
@@ -88,7 +98,7 @@ describe('ChatServiceImpl', () => {
     expect(request.request.method).toBe('POST');
     expect(JSON.parse(JSON.stringify(request.request.body))).toEqual({
       chat: { id: 'chat-1' },
-      text: 'hello'
+      text: 'hello',
     });
     expect(request.request.headers.get(environment.security.header)).toBe('user-1');
     request.flush(message('message-1', 'hello'));

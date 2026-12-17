@@ -1,4 +1,4 @@
-import { Component, Inject, Input, signal, Signal } from '@angular/core';
+import { Component, inject, Input, signal, Signal } from '@angular/core';
 import { BehaviorSubject, delay, Observable, switchMap, tap } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ChatPageComponent } from '../chat-page.component';
@@ -8,7 +8,7 @@ import {
   CdkFixedSizeVirtualScroll,
   CdkVirtualForOf,
   CdkVirtualScrollableElement,
-  CdkVirtualScrollViewport
+  CdkVirtualScrollViewport,
 } from '@angular/cdk/scrolling';
 import { JsonPipe, NgClass } from '@angular/common';
 import { Ref } from '../../../model/base';
@@ -32,20 +32,19 @@ import { Slice } from '../../../model/paging';
     InputGroup,
     InputGroupAddon,
     Button,
-    FormsModule
+    FormsModule,
   ],
   templateUrl: './chat-view-page.component.html',
-  styleUrl: './chat-view-page.component.scss'
+  styleUrl: './chat-view-page.component.scss',
 })
 export class ChatViewPageComponent {
-
-  private readonly chatId$ = new BehaviorSubject<string | undefined>(undefined)
+  private readonly chatId$ = new BehaviorSubject<string | undefined>(undefined);
 
   private readonly tokens$ = new BehaviorSubject<string | null | undefined>(undefined);
-  private readonly messages$ = new BehaviorSubject<Array<Message> | undefined>(undefined)
-  private readonly modified$ = new BehaviorSubject<Array<Message> | undefined>(undefined)
+  private readonly messages$ = new BehaviorSubject<Array<Message> | undefined>(undefined);
+  private readonly modified$ = new BehaviorSubject<Array<Message> | undefined>(undefined);
 
-  private accumulator: Array<Message> = []
+  private accumulator: Array<Message> = [];
   private lastToken: string | undefined;
 
   readonly currentChat: Signal<Chat | Ref<string, Chat> | undefined>;
@@ -53,16 +52,18 @@ export class ChatViewPageComponent {
 
   message: string = '';
 
-  constructor(private readonly parent: ChatPageComponent,
-              @Inject(CHAT_SERVICE)
-              private readonly chatService: ChatService) {
-    this.currentChat = toSignal(this.chatId$
-      .pipe(
-        filter(it => it !== undefined),
-        tap(() => this.accumulator = []),
+  private readonly parent: ChatPageComponent = inject(ChatPageComponent);
+  private readonly chatService: ChatService = inject(CHAT_SERVICE);
+
+  constructor() {
+    this.currentChat = toSignal(
+      this.chatId$.pipe(
+        filter((it) => it !== undefined),
+        tap(() => (this.accumulator = [])),
         tap(() => this.tokens$.next(null)),
-        switchMap(id => chatService.details(id)),
-      ));
+        switchMap((id) => this.chatService.details(id)),
+      ),
+    );
     //
     // this.tokens$
     //   .pipe(
@@ -85,9 +86,7 @@ export class ChatViewPageComponent {
     return message.id;
   }
 
-  sendMessage(message: string) {
-
-  }
+  sendMessage(message: string) {}
 }
 
 function randomMessage() {
@@ -95,6 +94,6 @@ function randomMessage() {
   message.id = '-1';
   message.author = new Ref('-1');
   message.chat = new Ref('-1');
-  message.text = "Some message"
+  message.text = 'Some message';
   return message;
 }

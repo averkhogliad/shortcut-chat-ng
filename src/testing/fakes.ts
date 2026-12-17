@@ -1,4 +1,5 @@
-import { BehaviorSubject, filter, first, of } from 'rxjs';
+import { BehaviorSubject, filter, first, Observable, of } from 'rxjs';
+import { vi, type Mock } from 'vitest';
 import { Principal } from '../app/security/data';
 import { SecurityService } from '../app/security/security.service';
 import { UserService } from '../app/service/user.service';
@@ -38,29 +39,30 @@ export function slice<E>(data: Array<E>, next: string | null = null): Slice<E> {
 }
 
 export class FakeSecurityService implements SecurityService {
-
   readonly principal$ = new BehaviorSubject<Principal | null | undefined>(undefined);
 
-  readonly authenticate = jasmine.createSpy('authenticate')
-    .and.callFake((principal: Principal) => {
+  readonly authenticate: Mock<(principal: Principal) => Observable<Principal>> = vi.fn(
+    (principal: Principal) => {
       this.principal$.next(principal);
       return of(principal);
-    });
+    },
+  );
 
-  readonly clear = jasmine.createSpy('clear')
-    .and.callFake(() => {
-      this.principal$.next(null);
-      return of(true);
-    });
+  readonly clear: Mock<() => Observable<boolean>> = vi.fn(() => {
+    this.principal$.next(null);
+    return of(true);
+  });
 
-  readonly current = jasmine.createSpy('current')
-    .and.callFake(() => this.principal$.pipe(
+  readonly current: Mock<() => Observable<Principal | null>> = vi.fn(() =>
+    this.principal$.pipe(
       filter((it): it is Principal | null => it !== undefined),
-      first()));
+      first(),
+    ),
+  );
 
-  readonly observe = jasmine.createSpy('observe')
-    .and.callFake(() => this.principal$.pipe(
-      filter((it): it is Principal | null => it !== undefined)));
+  readonly observe: Mock<() => Observable<Principal | null>> = vi.fn(() =>
+    this.principal$.pipe(filter((it): it is Principal | null => it !== undefined)),
+  );
 
   setPrincipal(principal: Principal | null): void {
     this.principal$.next(principal);
@@ -68,41 +70,42 @@ export class FakeSecurityService implements SecurityService {
 }
 
 export class FakeUserService implements UserService {
+  readonly findById: Mock<(id: string) => Observable<User>> = vi
+    .fn<(id: string) => Observable<User>>()
+    .mockReturnValue(of(user()));
 
-  readonly findById = jasmine.createSpy('findById')
-    .and.returnValue(of(user()));
+  readonly findByEmail: Mock<(email: string) => Observable<User>> = vi
+    .fn<(email: string) => Observable<User>>()
+    .mockReturnValue(of(user()));
 
-  readonly findByEmail = jasmine.createSpy('findByEmail')
-    .and.returnValue(of(user()));
-
-  readonly create = jasmine.createSpy('create')
-    .and.callFake((value: User) => of(value));
+  readonly create: Mock<(value: User) => Observable<User>> = vi.fn((value: User) => of(value));
 }
 
 export class FakeChatService implements ChatService {
+  readonly list: Mock<(token?: string) => Observable<Slice<Chat>>> = vi
+    .fn<(token?: string) => Observable<Slice<Chat>>>()
+    .mockReturnValue(of(slice<Chat>([], '')));
 
-  readonly list = jasmine.createSpy('list')
-    .and.returnValue(of(slice<Chat>([], '')));
+  readonly details: Mock<(chatId: string) => Observable<Chat>> = vi
+    .fn<(chatId: string) => Observable<Chat>>()
+    .mockReturnValue(of(chat()));
 
-  readonly details = jasmine.createSpy('details')
-    .and.returnValue(of(chat()));
+  readonly create: Mock<(participant: Ref<string, User>) => Observable<Chat>> = vi.fn(() => {
+    throw new Error('Not implemented');
+  });
 
-  readonly create = jasmine.createSpy('create')
-    .and.callFake(() => {
-      throw new Error('Not implemented');
-    });
+  readonly messages: Mock<(chatId: string, token?: string) => Observable<Slice<Message>>> = vi
+    .fn<(chatId: string, token?: string) => Observable<Slice<Message>>>()
+    .mockReturnValue(of(slice<Message>([], '')));
 
-  readonly messages = jasmine.createSpy('messages')
-    .and.returnValue(of(slice<Message>([], '')));
-
-  readonly sendMessage = jasmine.createSpy('sendMessage')
-    .and.callFake((chatId: string, text: string) => of(message('message-new', text)));
+  readonly sendMessage: Mock<(chatId: string, text: string) => Observable<Message>> = vi.fn<
+    (chatId: string, text: string) => Observable<Message>
+  >((...args: [string, string]) => of(message('message-new', args[1])));
 }
 
 const realEventSource: unknown = typeof window !== 'undefined' ? window.EventSource : undefined;
 
 export class FakeEventSource {
-
   static instances: Array<FakeEventSource> = [];
 
   static reset(): void {
@@ -135,7 +138,7 @@ export class FakeEventSource {
   }
 
   emit(type: string, event: any): void {
-    (this.listeners.get(type) ?? []).forEach(listener => listener(event));
+    (this.listeners.get(type) ?? []).forEach((listener) => listener(event));
   }
 }
 

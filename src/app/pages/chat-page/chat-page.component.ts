@@ -1,4 +1,4 @@
-import { Component, Inject, Input, OnInit, signal, Signal } from '@angular/core';
+import { Component, inject, Input, OnInit, signal, Signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { BehaviorSubject, delay, distinctUntilChanged, Observable, switchMap, tap } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -11,7 +11,7 @@ import {
   CdkFixedSizeVirtualScroll,
   CdkVirtualForOf,
   CdkVirtualScrollableElement,
-  CdkVirtualScrollViewport
+  CdkVirtualScrollViewport,
 } from '@angular/cdk/scrolling';
 import { Skeleton } from 'primeng/skeleton';
 
@@ -25,13 +25,12 @@ import { Skeleton } from 'primeng/skeleton';
     CdkVirtualScrollableElement,
     RouterLink,
     RouterLinkActive,
-    Skeleton
+    Skeleton,
   ],
   templateUrl: './chat-page.component.html',
-  styleUrl: './chat-page.component.scss'
+  styleUrl: './chat-page.component.scss',
 })
 export class ChatPageComponent implements OnInit {
-
   private readonly tokens$ = new BehaviorSubject<string | null | undefined>(undefined);
   private readonly chats$: Observable<Array<Chat>>;
   private accumulator: Array<Chat> = [];
@@ -40,32 +39,31 @@ export class ChatPageComponent implements OnInit {
   readonly loading = signal(false);
   readonly hasMore = signal(false);
 
-  private readonly chat$ = new BehaviorSubject<any | undefined>(undefined)
+  private readonly chat$ = new BehaviorSubject<any | undefined>(undefined);
   readonly currentChat: Signal<any | undefined> = toSignal(this.chat$);
 
-  constructor(@Inject(CHAT_SERVICE)
-              private readonly chatService: ChatService) {
+  private readonly chatService: ChatService = inject(CHAT_SERVICE);
+
+  constructor() {
     // TODO: move to repository/store
-    this.chats$ = this.tokens$
-      .pipe(
-        filter(it => it !== undefined),
-        distinctUntilChanged(),
-        switchMap(token => this.loadNextPortion(token)),
-        tap(it => this.lastToken = it.next ?? ''),
-        tap(it => this.hasMore.update(() => !!it.next)),
-        map(it => this.accumulator = this.accumulator.concat(it.data)),
-      );
+    this.chats$ = this.tokens$.pipe(
+      filter((it) => it !== undefined),
+      distinctUntilChanged(),
+      switchMap((token) => this.loadNextPortion(token)),
+      tap((it) => (this.lastToken = it.next ?? '')),
+      tap((it) => this.hasMore.update(() => !!it.next)),
+      map((it) => (this.accumulator = this.accumulator.concat(it.data))),
+    );
 
     this.chats = toSignal(this.chats$);
   }
 
   private loadNextPortion(token: string | null): Observable<Slice<Chat>> {
-    return (!token ? this.chatService.list() : this.chatService.list(token))
-      .pipe(
-        tap(() => this.loading.update(() => true)),
-        delay(500),
-        tap(() => this.loading.update(() => false)),
-      );
+    return (!token ? this.chatService.list() : this.chatService.list(token)).pipe(
+      tap(() => this.loading.update(() => true)),
+      delay(500),
+      tap(() => this.loading.update(() => false)),
+    );
   }
 
   @Input()
@@ -82,6 +80,6 @@ export class ChatPageComponent implements OnInit {
   }
 
   trackingChat(index: number, chat: Chat): string | undefined {
-    return chat.id
+    return chat.id;
   }
 }

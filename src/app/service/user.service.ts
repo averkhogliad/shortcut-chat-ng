@@ -1,26 +1,22 @@
-import { Injectable, InjectionToken } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
 import { catchError, Observable, of } from 'rxjs';
 import { User } from '../model/user';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 
-export const USER_SERVICE = new InjectionToken<UserService>("UserService")
+export const USER_SERVICE = new InjectionToken<UserService>('UserService');
 
 export interface UserService {
-
   findById(id: string): Observable<User>;
 
   findByEmail(email: string): Observable<User>;
 
-  create(user: User): Observable<User>
-
+  create(user: User): Observable<User>;
 }
 
 @Injectable()
 export class UserServiceImpl implements UserService {
-
-  constructor(private readonly http: HttpClient) {
-  }
+  private readonly http: HttpClient = inject(HttpClient);
 
   findById(id: string): Observable<User> {
     const url = `${environment.services.users}/users/${id}`;
@@ -29,10 +25,9 @@ export class UserServiceImpl implements UserService {
 
   findByEmail(email: string): Observable<User> {
     const url = `${environment.services.users}/users/by-email`;
-    const params = new HttpParams()
-      .set('email', email);
+    const params = new HttpParams().set('email', email);
 
-    return this.http.get<User>(url, {params: params});
+    return this.http.get<User>(url, { params: params });
   }
 
   create(user: User): Observable<User> {

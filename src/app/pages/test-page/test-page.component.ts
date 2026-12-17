@@ -1,4 +1,4 @@
-import { Component, Inject, OnDestroy, OnInit, Signal, signal } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit, Signal, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -62,15 +62,13 @@ export class TestPageComponent implements OnInit, OnDestroy {
   private readonly eventSource;
   private readonly events$ = new Subject<any>();
 
-  constructor(
-    @Inject(CHAT_SERVICE)
-    private readonly chatService: ChatService,
-    @Inject(SECURITY_SERVICE)
-    securityService: SecurityService,
-  ) {
+  private readonly chatService: ChatService = inject(CHAT_SERVICE);
+  private readonly securityService: SecurityService = inject(SECURITY_SERVICE);
+
+  constructor() {
     console.log('constructor');
 
-    this.principal = toSignal(securityService.current());
+    this.principal = toSignal(this.securityService.current());
 
     // Chats
     this.doLoadChats();

@@ -24,10 +24,10 @@
 
 ## Окружение и инструменты
 
-- Node.js — `26.4.0` (`.nvmrc`, `engines.node`). Зависимости ставь через `npm ci` по lockfile; версии не поднимай без задачи.
+- Node.js — `26.15.0` (`.nvmrc`, `engines.node`). Зависимости ставь через `npm ci` по lockfile; версии не поднимай без задачи.
 - `engine-strict` остаётся advisory: другая версия Node даёт `EBADENGINE`, установка не блокируется. Не добавляй `.npmrc` и не меняй pin попутно.
-- Проверки: `npm run lint`, `npm run typecheck`, `npm run build`, `npm test -- --watch=false --browsers=ChromeHeadless`; форматирование — `npm run format` и `npm run format:check`. Команды бери из `package.json`, не выдумывай.
-- CI — `.github/workflows/ci.yml`, job `quality`: те же проверки. Локально зелёная проверка не означает, что удалённый прогон зелёный.
+- Проверки: `npm run lint`, `npm run typecheck`, `npm run build`, `npm test`; форматирование — `npm run format` и `npm run format:check`. Команды бери из `package.json`, не выдумывай.
+- CI — `.github/workflows/ci.yml`, job `quality`: те же проверки (`npm ci`, `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run build`, `npm test`), Node из `.nvmrc` (`node-version-file`). Локально зелёная проверка не означает, что удалённый прогон зелёный.
 
 ## Стиль
 
@@ -35,7 +35,7 @@
 - Формат — Prettier (`.prettierrc`): single quotes, `printWidth: 100`, `trailingComma: "all"`, `endOfLine: auto`; `.prettierignore` исключает `node_modules/`, `dist/`, `.angular/`, `coverage/`, `package-lock.json`, `.execution/`.
 - Prettier применяется только к новым и изменённым файлам (`scripts/format-changed.mjs`); база — `FORMAT_BASE`, в CI — base SHA события, локально — `main`. Массовое переформатирование репозитория не выполняется.
 - Не переформатируй существующие файлы ради единообразия.
-- `npm run lint` должен оставаться без errors. 59 предсуществующих warnings — задокументированный baseline в `eslint.config.js`; не добавляй `eslint-disable` и не повышай правила до `error` без задачи.
+- `npm run lint` должен оставаться без errors. 59 warn-level baseline findings задокументированы в `eslint.config.js`; фактический результат — 0 errors / 55 warnings. Не добавляй `eslint-disable` и не повышай правила до `error` без задачи.
 - `npm run typecheck` должен проходить без диагностик.
 
 ## Безопасные изменения

@@ -42,19 +42,5 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Provision Chrome
-        run: |
-          set -euo pipefail
-          if command -v google-chrome >/dev/null 2>&1; then
-            chrome_path="$(command -v google-chrome)"
-          elif command -v google-chrome-stable >/dev/null 2>&1; then
-            chrome_path="$(command -v google-chrome-stable)"
-          else
-            sudo apt-get update
-            sudo apt-get install -y google-chrome-stable
-            chrome_path="$(command -v google-chrome-stable)"
-          fi
-          echo "CHROME_BIN=$chrome_path" >> "$GITHUB_ENV"
-
       - name: Test
-        run: npm test -- --watch=false --browsers=ChromeHeadless
+        run: npm test

@@ -3,7 +3,11 @@ import { of, throwError } from 'rxjs';
 
 import { AUTH_SERVICE, AuthService, AuthServiceImpl } from './auth.service';
 import { USER_SERVICE } from './user.service';
-import { SECURITY_SERVICE, SecurityService, SecurityServiceImpl } from '../security/security.service';
+import {
+  SECURITY_SERVICE,
+  SecurityService,
+  SecurityServiceImpl,
+} from '../security/security.service';
 import { Principal } from '../security/data';
 import { FakeUserService, user } from '../../testing/fakes';
 
@@ -22,8 +26,8 @@ describe('AuthServiceImpl', () => {
       providers: [
         { provide: USER_SERVICE, useValue: userService },
         { provide: SECURITY_SERVICE, useClass: SecurityServiceImpl },
-        { provide: AUTH_SERVICE, useClass: AuthServiceImpl }
-      ]
+        { provide: AUTH_SERVICE, useClass: AuthServiceImpl },
+      ],
     });
   });
 
@@ -38,7 +42,7 @@ describe('AuthServiceImpl', () => {
 
   function currentPrincipal(): Principal | null | undefined {
     let principal: Principal | null | undefined;
-    securityService.current().subscribe(it => principal = it);
+    securityService.current().subscribe((it) => (principal = it));
     return principal;
   }
 
@@ -50,7 +54,7 @@ describe('AuthServiceImpl', () => {
 
   it('restores the session from the stored token', () => {
     localStorage.setItem(TOKEN_KEY, 'user-1');
-    userService.findById.and.returnValue(of(user('user-1', 'alice@example.com', 'Alice')));
+    userService.findById.mockReturnValue(of(user('user-1', 'alice@example.com', 'Alice')));
 
     createService();
 
@@ -63,7 +67,7 @@ describe('AuthServiceImpl', () => {
 
   it('clears the session when stored token cannot be resolved', () => {
     localStorage.setItem(TOKEN_KEY, 'user-1');
-    userService.findById.and.returnValue(throwError(() => new Error('not found')));
+    userService.findById.mockReturnValue(throwError(() => new Error('not found')));
 
     createService();
 
@@ -71,12 +75,12 @@ describe('AuthServiceImpl', () => {
   });
 
   it('authorizes an existing user by email and stores the account id', () => {
-    userService.findByEmail.and.returnValue(of(user('user-1', 'a@a.com')));
+    userService.findByEmail.mockReturnValue(of(user('user-1', 'a@a.com')));
 
     createService();
 
     let principal: Principal | undefined;
-    service.authorizeByEmail('a@a.com').subscribe(it => principal = it);
+    service.authorizeByEmail('a@a.com').subscribe((it) => (principal = it));
 
     expect(userService.findByEmail).toHaveBeenCalledWith('a@a.com');
     expect(userService.create).not.toHaveBeenCalled();
@@ -85,16 +89,17 @@ describe('AuthServiceImpl', () => {
   });
 
   it('creates a user when email lookup fails', () => {
-    userService.findByEmail.and.returnValue(throwError(() => new Error('not found')));
-    userService.create.and.returnValue(of(user('user-new', 'a@a.com', 'a@a.com')));
+    userService.findByEmail.mockReturnValue(throwError(() => new Error('not found')));
+    userService.create.mockReturnValue(of(user('user-new', 'a@a.com', 'a@a.com')));
 
     createService();
 
     let principal: Principal | undefined;
-    service.authorizeByEmail('a@a.com').subscribe(it => principal = it);
+    service.authorizeByEmail('a@a.com').subscribe((it) => (principal = it));
 
     expect(userService.create).toHaveBeenCalledWith(
-      jasmine.objectContaining({ email: 'a@a.com', name: 'a@a.com' }));
+      expect.objectContaining({ email: 'a@a.com', name: 'a@a.com' }),
+    );
     expect(principal?.accountId).toBe('user-new');
     expect(localStorage.getItem(TOKEN_KEY)).toBe('user-new');
   });
@@ -105,9 +110,9 @@ describe('AuthServiceImpl', () => {
     createService();
 
     let completed = false;
-    service.signOut().subscribe(() => completed = true);
+    service.signOut().subscribe(() => (completed = true));
 
-    expect(completed).toBeTrue();
+    expect(completed).toBe(true);
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(currentPrincipal()).toBeNull();
   });

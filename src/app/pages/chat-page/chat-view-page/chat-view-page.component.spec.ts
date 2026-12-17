@@ -1,5 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { of } from 'rxjs';
 
 import { ChatViewPageComponent } from './chat-view-page.component';
@@ -21,10 +20,9 @@ describe('ChatViewPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [ChatViewPageComponent],
       providers: [
-        provideNoopAnimations(),
         { provide: ChatPageComponent, useValue: parent },
-        { provide: CHAT_SERVICE, useValue: chatService }
-      ]
+        { provide: CHAT_SERVICE, useValue: chatService },
+      ],
     }).compileComponents();
   });
 
@@ -36,7 +34,7 @@ describe('ChatViewPageComponent', () => {
   }
 
   it('loads chat details for the route chat id', () => {
-    chatService.details.and.returnValue(of(chat('chat-1', 'General')));
+    chatService.details.mockReturnValue(of(chat('chat-1', 'General')));
 
     createComponent('chat-1');
 
@@ -45,7 +43,7 @@ describe('ChatViewPageComponent', () => {
   });
 
   it('renders the chat header', () => {
-    chatService.details.and.returnValue(of(chat('chat-1', 'General')));
+    chatService.details.mockReturnValue(of(chat('chat-1', 'General')));
 
     createComponent('chat-1');
 

@@ -1,71 +1,59 @@
-import { Directive, Inject, Input, OnInit, TemplateRef, ViewContainerRef } from '@angular/core';
-import { SECURITY_SERVICE, SecurityService } from "./security.service";
-import { Principal } from "./data";
+import { Directive, inject, Input, OnInit, TemplateRef, ViewContainerRef } from '@angular/core';
+import { SECURITY_SERVICE, SecurityService } from './security.service';
+import { Principal } from './data';
 
 @Directive({
-  selector: '[isAuthorized]'
+  selector: '[isAuthorized]',
 })
 export class IsAuthorized implements OnInit {
-
-  constructor(private readonly templateRef: TemplateRef<any>,
-              private readonly viewContainer: ViewContainerRef,
-              @Inject(SECURITY_SERVICE)
-              private readonly securityService: SecurityService) {
-  }
+  private readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
+  private readonly viewContainer = inject(ViewContainerRef);
+  private readonly securityService: SecurityService = inject(SECURITY_SERVICE);
 
   ngOnInit(): void {
-    this.securityService.observe()
-      .subscribe(principal => {
-        this.viewContainer.clear();
-        if (!!principal) {
-          this.viewContainer.createEmbeddedView(this.templateRef);
-        }
-      });
+    this.securityService.observe().subscribe((principal) => {
+      this.viewContainer.clear();
+      if (!!principal) {
+        this.viewContainer.createEmbeddedView(this.templateRef);
+      }
+    });
   }
 }
 
 @Directive({
-  selector: '[isAnonymous]'
+  selector: '[isAnonymous]',
 })
 export class IsAnonymous implements OnInit {
-
-  constructor(private templateRef: TemplateRef<any>,
-              private viewContainer: ViewContainerRef,
-              @Inject(SECURITY_SERVICE)
-              private securityService: SecurityService) {
-  }
+  private readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
+  private readonly viewContainer = inject(ViewContainerRef);
+  private readonly securityService: SecurityService = inject(SECURITY_SERVICE);
 
   ngOnInit(): void {
-    this.securityService.observe()
-      .subscribe(principal => {
-        this.viewContainer.clear();
-        if (!principal) {
-          this.viewContainer.createEmbeddedView(this.templateRef);
-        }
-      });
+    this.securityService.observe().subscribe((principal) => {
+      this.viewContainer.clear();
+      if (!principal) {
+        this.viewContainer.createEmbeddedView(this.templateRef);
+      }
+    });
   }
 }
 
 @Directive({
-  selector: '[hasAuthority]'
+  selector: '[hasAuthority]',
 })
 export class HasAuthority implements OnInit {
-
   private authority: string | null = null;
   private principal: Principal | null = null;
 
-  constructor(private readonly templateRef: TemplateRef<any>,
-              private readonly viewContainer: ViewContainerRef,
-              @Inject(SECURITY_SERVICE)
-              private readonly securityService: SecurityService) {
-  }
+  private readonly templateRef = inject<TemplateRef<any>>(TemplateRef);
+  private readonly viewContainer = inject(ViewContainerRef);
+  private readonly securityService: SecurityService = inject(SECURITY_SERVICE);
 
   ngOnInit(): void {
-    this.securityService.observe()
-      .subscribe(principal => {
-        this.principal = principal;
-        this.render();
-      });
+    this.securityService.observe().subscribe((principal) => {
+      this.principal = principal;
+      this.render();
+    });
   }
 
   @Input()

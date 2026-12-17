@@ -1,5 +1,4 @@
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 
@@ -17,15 +16,16 @@ describe('ChatPageComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [ChatPageComponent],
-      providers: [
-        provideRouter([]),
-        provideNoopAnimations(),
-        { provide: CHAT_SERVICE, useValue: chatService }
-      ]
+      providers: [provideRouter([]), { provide: CHAT_SERVICE, useValue: chatService }],
     }).compileComponents();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   function createComponent(): void {
+    vi.useFakeTimers();
     fixture = TestBed.createComponent(ChatPageComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -36,72 +36,75 @@ describe('ChatPageComponent', () => {
   }
 
   function nextControl(): HTMLElement | undefined {
-    return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('div'))
-      .find(it => it.textContent?.trim() === 'Next') as HTMLElement | undefined;
+    const controls = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('div'),
+    ).filter((it) => it.textContent?.trim() === 'Next');
+    return controls[controls.length - 1] as HTMLElement | undefined;
   }
 
-  it('loads the first page of chats', fakeAsync(() => {
-    chatService.list.and.returnValue(of(slice([chat('chat-1', 'General'), chat('chat-2', 'Team')])));
+  it('loads the first page of chats', () => {
+    chatService.list.mockReturnValue(
+      of(slice([chat('chat-1', 'General'), chat('chat-2', 'Team')])),
+    );
 
     createComponent();
-    tick(500);
+    vi.advanceTimersByTime(500);
 
     expect(chatService.list).toHaveBeenCalledWith();
-    expect(component.chats()?.map(it => it.name)).toEqual(['General', 'Team']);
-    expect(component.hasMore()).toBeFalse();
-  }));
+    expect(component.chats()?.map((it) => it.name)).toEqual(['General', 'Team']);
+    expect(component.hasMore()).toBe(false);
+  });
 
-  it('shows loading while the page request is in flight', fakeAsync(() => {
+  it('shows loading while the page request is in flight', () => {
     createComponent();
 
-    expect(component.loading()).toBeTrue();
+    expect(component.loading()).toBe(true);
 
-    tick(500);
+    vi.advanceTimersByTime(500);
 
-    expect(component.loading()).toBeFalse();
-  }));
+    expect(component.loading()).toBe(false);
+  });
 
-  it('renders an empty list without a next control', fakeAsync(() => {
-    chatService.list.and.returnValue(of(slice([])));
+  it('renders an empty list without a next control', () => {
+    chatService.list.mockReturnValue(of(slice([])));
 
     createComponent();
-    tick(500);
+    vi.advanceTimersByTime(500);
     fixture.detectChanges();
 
     expect(component.chats()).toEqual([]);
     expect(nextControl()).toBeUndefined();
-  }));
+  });
 
-  it('loads the next page by the returned cursor', fakeAsync(() => {
-    chatService.list.and.returnValues(
-      of(slice([chat('chat-1', 'General')], 'chat-1')),
-      of(slice([chat('chat-2', 'Team')]))
-    );
+  it('loads the next page by the returned cursor', () => {
+    chatService.list
+      .mockReturnValueOnce(of(slice([chat('chat-1', 'General')], 'chat-1')))
+      .mockReturnValueOnce(of(slice([chat('chat-2', 'Team')])));
 
     createComponent();
-    tick(500);
+    vi.advanceTimersByTime(500);
     fixture.detectChanges();
 
-    expect(component.hasMore()).toBeTrue();
+    expect(component.hasMore()).toBe(true);
     const next = nextControl();
     expect(next).toBeDefined();
 
     next!.click();
-    tick(500);
+    vi.advanceTimersByTime(500);
     fixture.detectChanges();
 
     expect(chatService.list).toHaveBeenCalledWith('chat-1');
-    expect(component.chats()?.map(it => it.name)).toEqual(['General', 'Team']);
-    expect(component.hasMore()).toBeFalse();
+    expect(component.chats()?.map((it) => it.name)).toEqual(['General', 'Team']);
+    expect(component.hasMore()).toBe(false);
     expect(nextControl()).toBeUndefined();
-  }));
+  });
 
-  it('exposes the selected chat id from the route input', fakeAsync(() => {
+  it('exposes the selected chat id from the route input', () => {
     createComponent();
-    tick(500);
+    vi.advanceTimersByTime(500);
 
     fixture.componentRef.setInput('chatId', 'chat-9');
 
     expect(component.currentChat()).toBe('chat-9');
-  }));
+  });
 });

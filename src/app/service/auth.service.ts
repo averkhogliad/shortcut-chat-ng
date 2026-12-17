@@ -1,4 +1,4 @@
-import { Inject, Injectable, InjectionToken } from '@angular/core';
+import { inject, Injectable, InjectionToken } from '@angular/core';
 import { USER_SERVICE, UserService } from './user.service';
 import { SECURITY_SERVICE, SecurityService } from '../security/security.service';
 import { catchError, concatMap, Observable, tap } from 'rxjs';
@@ -6,45 +6,42 @@ import { User } from '../model/user';
 import { Principal } from '../security/data';
 import { map } from 'rxjs/operators';
 
-const TOKEN_KEY = "token";
+const TOKEN_KEY = 'token';
 
-export const AUTH_SERVICE = new InjectionToken<AuthService>("AuthService")
+export const AUTH_SERVICE = new InjectionToken<AuthService>('AuthService');
 
 export interface AuthService {
-
   authorizeByEmail(email: string): Observable<Principal>;
 
   signOut(): Observable<boolean>;
-
 }
 
 @Injectable()
 export class AuthServiceImpl implements AuthService {
+  private readonly userService: UserService = inject(USER_SERVICE);
+  private readonly securityService: SecurityService = inject(SECURITY_SERVICE);
 
-  constructor(@Inject(USER_SERVICE)
-              private readonly userService: UserService,
-              @Inject(SECURITY_SERVICE)
-              private readonly securityService: SecurityService) {
+  constructor() {
     const token = localStorage.getItem(TOKEN_KEY);
     if (token != null) {
-      this.userService.findById(token)
-        .pipe(map(it => createPrincipal(it)))
+      this.userService
+        .findById(token)
+        .pipe(map((it) => createPrincipal(it)))
         .subscribe({
-          next: principal => securityService.authenticate(principal),
-          error: () => securityService.clear()
-        })
+          next: (principal) => this.securityService.authenticate(principal),
+          error: () => this.securityService.clear(),
+        });
     } else {
-      securityService.clear();
+      this.securityService.clear();
     }
   }
 
   authorizeByEmail(email: string): Observable<Principal> {
-    return this.userService.findByEmail(email)
-      .pipe(
-        catchError(() => this.createUser(email)),
-        concatMap(user => this.securityService.authenticate(createPrincipal(user))),
-        tap(it => localStorage.setItem(TOKEN_KEY, it.accountId))
-      );
+    return this.userService.findByEmail(email).pipe(
+      catchError(() => this.createUser(email)),
+      concatMap((user) => this.securityService.authenticate(createPrincipal(user))),
+      tap((it) => localStorage.setItem(TOKEN_KEY, it.accountId)),
+    );
   }
 
   private createUser(email: string): Observable<User> {
@@ -55,17 +52,10 @@ export class AuthServiceImpl implements AuthService {
   }
 
   signOut(): Observable<boolean> {
-    return this.securityService.clear()
-      .pipe(
-        tap(() => localStorage.removeItem(TOKEN_KEY))
-      );
+    return this.securityService.clear().pipe(tap(() => localStorage.removeItem(TOKEN_KEY)));
   }
 }
 
 function createPrincipal(user: User): Principal {
-  return new Principal(
-    user.id!!,
-    user.email,
-    []
-  );
+  return new Principal(user.id!!, user.email, []);
 }

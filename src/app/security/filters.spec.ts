@@ -1,5 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  provideRouter,
+  Router,
+  RouterStateSnapshot,
+} from '@angular/router';
 
 import { HAS_AUTHORITY, HasAuthority, IsAnonymous, IsAuthorized } from './filters';
 import { SECURITY_SERVICE } from './security.service';
@@ -16,10 +21,12 @@ describe('security guards', () => {
     return { data } as unknown as ActivatedRouteSnapshot;
   }
 
-  function decide(guard: { canActivate: (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => any },
-                  snapshot: ActivatedRouteSnapshot = route()): boolean | undefined {
+  function decide(
+    guard: { canActivate: (route: ActivatedRouteSnapshot, state: RouterStateSnapshot) => any },
+    snapshot: ActivatedRouteSnapshot = route(),
+  ): boolean | undefined {
     let result: boolean | undefined;
-    guard.canActivate(snapshot, state).subscribe((it: boolean) => result = it);
+    guard.canActivate(snapshot, state).subscribe((it: boolean) => (result = it));
     return result;
   }
 
@@ -29,43 +36,54 @@ describe('security guards', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: SECURITY_SERVICE, useValue: securityService }
-      ]
+        { provide: SECURITY_SERVICE, useValue: securityService },
+        IsAuthorized,
+        IsAnonymous,
+        HasAuthority,
+      ],
     });
 
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate').and.resolveTo(true);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   describe('IsAuthorized', () => {
     let guard: IsAuthorized;
 
     beforeEach(() => {
-      guard = new IsAuthorized(router, securityService);
+      guard = TestBed.inject(IsAuthorized);
     });
 
     it('allows an authenticated user', () => {
       securityService.setPrincipal(new Principal('user-1', 'a@a.com'));
 
-      expect(decide(guard)).toBeTrue();
+      expect(decide(guard)).toBe(true);
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('redirects an anonymous user to login with return url', () => {
       securityService.setPrincipal(null);
 
-      expect(decide(guard)).toBeFalse();
-      expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/chat' } });
+      expect(decide(guard)).toBe(false);
+      expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { returnUrl: '/chat' },
+      });
     });
 
     it('protects child routes the same way', () => {
       securityService.setPrincipal(null);
 
       let result: boolean | undefined;
-      guard.canActivateChild(route(), state).subscribe(it => result = it);
+      guard.canActivateChild(route(), state).subscribe((it) => (result = it));
 
-      expect(result).toBeFalse();
-      expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/chat' } });
+      expect(result).toBe(false);
+      expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { returnUrl: '/chat' },
+      });
     });
   });
 
@@ -73,20 +91,20 @@ describe('security guards', () => {
     let guard: IsAnonymous;
 
     beforeEach(() => {
-      guard = new IsAnonymous(router, securityService);
+      guard = TestBed.inject(IsAnonymous);
     });
 
     it('allows an anonymous user', () => {
       securityService.setPrincipal(null);
 
-      expect(decide(guard)).toBeTrue();
+      expect(decide(guard)).toBe(true);
       expect(router.navigate).not.toHaveBeenCalled();
     });
 
     it('redirects an authenticated user to the forbidden page', () => {
       securityService.setPrincipal(new Principal('user-1', 'a@a.com'));
 
-      expect(decide(guard)).toBeFalse();
+      expect(decide(guard)).toBe(false);
       expect(router.navigate).toHaveBeenCalledWith(['/error/403']);
     });
   });
@@ -95,20 +113,22 @@ describe('security guards', () => {
     let guard: HasAuthority;
 
     beforeEach(() => {
-      guard = new HasAuthority(router, securityService);
+      guard = TestBed.inject(HasAuthority);
     });
 
     it('redirects an anonymous user to login with return url', () => {
       securityService.setPrincipal(null);
 
-      expect(decide(guard)).toBeFalse();
-      expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/chat' } });
+      expect(decide(guard)).toBe(false);
+      expect(router.navigate).toHaveBeenCalledWith(['/login'], {
+        queryParams: { returnUrl: '/chat' },
+      });
     });
 
     it('redirects a user without the required authority', () => {
       securityService.setPrincipal(new Principal('user-1', 'a@a.com', ['USER']));
 
-      expect(decide(guard, route({ [HAS_AUTHORITY]: ['ADMIN'] }))).toBeFalse();
+      expect(decide(guard, route({ [HAS_AUTHORITY]: ['ADMIN'] }))).toBe(false);
       expect(router.navigate).toHaveBeenCalledWith(['/error/403']);
     });
   });

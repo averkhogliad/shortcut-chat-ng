@@ -1,11 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
+import { type Mock } from 'vitest';
 
 import { LoginPageComponent } from './login-page.component';
 import { Principal } from '../../security/data';
-import { SECURITY_SERVICE, SecurityService, SecurityServiceImpl } from '../../security/security.service';
+import {
+  SECURITY_SERVICE,
+  SecurityService,
+  SecurityServiceImpl,
+} from '../../security/security.service';
 import { AUTH_SERVICE, AuthServiceImpl } from '../../service/auth.service';
 import { USER_SERVICE } from '../../service/user.service';
 import { FakeSecurityService, FakeUserService, user } from '../../../testing/fakes';
@@ -14,27 +18,30 @@ describe('LoginPageComponent', () => {
   let fixture: ComponentFixture<LoginPageComponent>;
   let component: LoginPageComponent;
   let securityService: FakeSecurityService;
-  let authService: { authorizeByEmail: jasmine.Spy };
+  let authService: { authorizeByEmail: Mock };
   let router: Router;
 
   beforeEach(async () => {
     securityService = new FakeSecurityService();
     authService = {
-      authorizeByEmail: jasmine.createSpy('authorizeByEmail')
+      authorizeByEmail: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
       imports: [LoginPageComponent],
       providers: [
         provideRouter([]),
-        provideNoopAnimations(),
         { provide: SECURITY_SERVICE, useValue: securityService },
-        { provide: AUTH_SERVICE, useValue: authService }
-      ]
+        { provide: AUTH_SERVICE, useValue: authService },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
-    spyOn(router, 'navigate').and.resolveTo(true);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   function createComponent(principal: Principal | null = null): void {
@@ -61,10 +68,10 @@ describe('LoginPageComponent', () => {
     createComponent();
 
     const button = loginButton();
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
 
     enterEmail('not-an-email');
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBe(true);
   });
 
   it('enables Login for valid email', () => {
@@ -72,24 +79,24 @@ describe('LoginPageComponent', () => {
 
     enterEmail('a@a.com');
 
-    expect(loginButton().disabled).toBeFalse();
+    expect(loginButton().disabled).toBe(false);
   });
 
   it('authorizes entered email and clears the field', () => {
-    authService.authorizeByEmail.and.returnValue(new Subject<Principal>());
+    authService.authorizeByEmail.mockReturnValue(new Subject<Principal>());
     createComponent();
     enterEmail('a@a.com');
 
     loginButton().click();
 
     expect(authService.authorizeByEmail).toHaveBeenCalledWith('a@a.com');
-    expect(component.process()).toBeTrue();
+    expect(component.process()).toBe(true);
     expect(emailInput().value).toBe('');
   });
 
   it('navigates to the chat prototype after successful login', () => {
     const result = new Subject<Principal>();
-    authService.authorizeByEmail.and.returnValue(result);
+    authService.authorizeByEmail.mockReturnValue(result);
     createComponent();
     enterEmail('a@a.com');
     loginButton().click();
@@ -101,8 +108,8 @@ describe('LoginPageComponent', () => {
 
   it('shows an alert and unlocks the form when login fails', () => {
     const result = new Subject<Principal>();
-    authService.authorizeByEmail.and.returnValue(result);
-    spyOn(window, 'alert');
+    authService.authorizeByEmail.mockReturnValue(result);
+    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
     createComponent();
     enterEmail('a@a.com');
     loginButton().click();
@@ -110,8 +117,8 @@ describe('LoginPageComponent', () => {
     result.error(new Error('login failed'));
 
     expect(window.alert).toHaveBeenCalledWith('Authentication failed');
-    expect(component.process()).toBeFalse();
-    expect(loginButton().disabled).toBeFalse();
+    expect(component.process()).toBe(false);
+    expect(loginButton().disabled).toBe(false);
   });
 
   it('redirects authenticated user home', () => {
@@ -132,25 +139,25 @@ describe('LoginPageComponent with AuthServiceImpl', () => {
   beforeEach(async () => {
     localStorage.clear();
     userService = new FakeUserService();
-    userService.findByEmail.and.returnValue(of(user('user-1', 'a@a.com')));
+    userService.findByEmail.mockReturnValue(of(user('user-1', 'a@a.com')));
 
     await TestBed.configureTestingModule({
       imports: [LoginPageComponent],
       providers: [
         provideRouter([]),
-        provideNoopAnimations(),
         { provide: USER_SERVICE, useValue: userService },
         { provide: SECURITY_SERVICE, useClass: SecurityServiceImpl },
-        { provide: AUTH_SERVICE, useClass: AuthServiceImpl }
-      ]
+        { provide: AUTH_SERVICE, useClass: AuthServiceImpl },
+      ],
     }).compileComponents();
 
     router = TestBed.inject(Router);
     securityService = TestBed.inject(SECURITY_SERVICE);
-    spyOn(router, 'navigate').and.resolveTo(true);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     localStorage.clear();
   });
 
@@ -167,7 +174,7 @@ describe('LoginPageComponent with AuthServiceImpl', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBe('user-1');
 
     let principal: Principal | null | undefined;
-    securityService.current().subscribe(it => principal = it);
+    securityService.current().subscribe((it) => (principal = it));
     expect(principal?.accountId).toBe('user-1');
     expect(router.navigate).toHaveBeenCalledWith(['/test']);
   });

@@ -2,7 +2,7 @@
 
 Справочная карта текущего состояния. Не Rules и не Spec. Нормы — в `.agents/rules/`, требования — в Specs, факты — в коде и тестах.
 
-Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее дерево. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Tooling-факты раздела «Стек и проверки» сверены с веткой `exec/tooling-baseline` на коммите `9ee47eb` (2026-11-04) и обновлены после апгрейда стека до Angular 21 / PrimeNG 21. Сборка `npm run build` проходит; `npm run lint` — 0 errors / 94 warnings; `npm run typecheck` — без диагностик; тесты `npm test -- --watch=false --browsers=ChromeHeadless` — 68 SUCCESS. Приложение не запускалось.
+Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее дерево. Факты проверены по исходникам, `package.json`, `angular.json`, `tsconfig*.json` и `package-lock.json`. Tooling-факты раздела «Стек и проверки» сверены с веткой `exec/tooling-baseline` на коммите `9ee47eb` (2026-11-04) и обновлены после апгрейда стека до Angular 21 / PrimeNG 21 и t9 (lazy routes, selective Aura, native shell). Сборка `npm run build` проходит без warning: initial `431.12 kB` raw / `116.27 kB` transfer; `npm run lint` — 0 errors / 55 warnings; `npm run typecheck` — без диагностик; тесты `npm test` (Vitest/jsdom, non-watch) — 68 tests в 16 файлах. Приложение не запускалось.
 
 ## Источники истины
 
@@ -17,13 +17,15 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 
 - Angular 21.2, standalone, `bootstrapApplication`, zone.js 0.16.
 - TypeScript 5.9.3, `strict`, `strictTemplates`; RxJS 7.8; сигналы Angular.
-- PrimeNG 21.1.10 (Aura, `@primeuix/themes`), PrimeIcons 8, Tailwind 4.3, `tailwindcss-primeui` 0.6, PostCSS, SCSS.
+- PrimeNG 21.1.10 (`@primeuix/themes` 2.0.3): selective Aura preset `AuraSelective` в `src/app/app.config.ts` — `@primeuix/themes/aura/base` плюс токены только используемых компонентов (`button`, `inputgroup`, `inputtext`, `ripple`, `skeleton`, `textarea`); опции `cssLayer` (`theme, base, primeng`), `prefix: 'p'`, `darkModeSelector: 'system'` и `ripple: true` сохранены. PrimeIcons 8, Tailwind 4.3, `tailwindcss-primeui` 0.6, PostCSS, SCSS.
 - `@angular/cdk` объявлен в `dependencies` как `^21.2.14`; lockfile резолвит 21.2.14. Импортируется напрямую в `chat-page`, `chat-view-page` и `test-page`.
-- Тесты: Karma 6.4 + Jasmine 6.3 (`jasmine-core` 6.3.0, `@types/jasmine` 6.0.0; `karma-jasmine` 5.1.0 использует вложенный `jasmine-core` 4.6.1), 68 поведенческих specs в `src/app/**/*.spec.ts`; headless single-run — `npm test -- --watch=false --browsers=ChromeHeadless`. `karma.conf.js` нет; coverage не настроен.
-- Команды: `npm ci` — установка по lockfile; `npm run build` (`ng build`); тесты — headless single-run как выше; `npm run lint` (`ng lint`, ESLint 10 flat config; 0 errors, 94 предсуществующих warnings, `no-debugger` остаётся `error`); `npm run typecheck` (`tsc --noEmit` для `tsconfig.app.json` и `tsconfig.spec.json`); `npm run format` и `npm run format:check` (Prettier только по изменённым файлам). `npm test` без флагов запускает watch и GUI Chrome. e2e не настроен.
-- CI — `.github/workflows/ci.yml`: workflow `CI`, один job `quality` (`Quality`) на `ubuntu-latest`; шаги Install dependencies (`npm ci`), Lint, Typecheck, Check formatting of changed files, Build, Provision Chrome, Test.
+- Сборка: `angular.json` использует `@angular/build:application` (build), `@angular/build:dev-server` (serve), `@angular/build:extract-i18n` и `@angular-eslint/builder:lint` (lint); production-конфигурация по умолчанию, `outputPath: dist/client-ng`. Production build проходит без budget warning: initial total `431.12 kB` raw / `116.27 kB` transfer. Пороги budgets в `angular.json` не менялись: `initial.maximumWarning` `500kB`, `initial.maximumError` `1MB`, `anyComponentStyle` `4kB` warning / `8kB` error (запас до warning `68.88 kB` / `13.78%`).
+- Тесты: `@angular/build:unit-test` + Vitest 4.1.12 на jsdom 31.3.0 (`setupFiles: ["src/testing/vitest-setup.ts"]`, `watch: false`); Karma/Jasmine удалены. 68 поведенческих specs в 16 файлах `src/app/**/*.spec.ts`; `npm test` — однократный non-watch прогон. Coverage не настроен.
+- Команды: `npm ci` — установка по lockfile; `npm run build` (`ng build`); `npm test` (`ng test`, Vitest single-run); `npm run lint` (`ng lint`, ESLint 10 flat config; фактический результат — 0 errors / 55 warnings, 59 warn-level baseline findings задокументированы в `eslint.config.js`, `no-debugger` остаётся `error`); `npm run typecheck` (`tsc --noEmit` для `tsconfig.app.json` и `tsconfig.spec.json`); `npm run format` и `npm run format:check` (Prettier только по изменённым файлам). `npm run serve` — dev-server. e2e не настроен.
+- CI — `.github/workflows/ci.yml`: workflow `CI`, один job `quality` (`Quality`) на `ubuntu-latest`; шаги Checkout, Setup Node (`node-version-file: .nvmrc`, npm cache), Install dependencies (`npm ci`), Lint (`npm run lint`), Typecheck (`npm run typecheck`), Check formatting of changed files (`npm run format:check`), Build (`npm run build`), Test (`npm test`).
+- Аудит зависимостей: `npm audit` — 1 high severity vulnerability (`tar <=8.0.1`, 22 advisories), не исправима в стеке Angular 21 (`pacote@21.5.1` и `node-gyp@12.4.0` требуют tar 7); отдельный follow-up. 18 moderate findings закрыты overrides t5.
 - Тестовые дублёры — `src/testing/fakes.ts`; в production-граф не входят.
-- Node.js зафиксирован: `.nvmrc` и `engines.node` — `26.4.0`. `engine-strict` остаётся advisory (`.npmrc` не переопределяет default `false`): другая версия даёт `EBADENGINE`, установка не блокируется. Node 26.4.0 входит в официальную матрицу Angular 21 (`^20.19.0 || ^22.12.0 || >=24.0.0`); смена pin — отдельное решение.
+- Node.js зафиксирован: `.nvmrc` и `engines.node` — `26.15.0` (latest LTS). `engine-strict` остаётся advisory (`.npmrc` не переопределяет default `false`): другая версия даёт `EBADENGINE`, установка не блокируется. Node 26.15.0 входит в официальную матрицу Angular 21 (`^20.19.0 || ^22.12.0 || >=24.0.0`); смена pin — отдельное решение.
 - `.editorconfig` и `.prettierrc` согласованы: single quotes для TS, 2 пробела, `printWidth: 100`, `trailingComma: "all"`, final newline. Prettier запускается только для новых и изменённых файлов; массовое переформатирование не выполняется.
 
 ## Точки входа и маршруты
@@ -44,17 +46,22 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 | `/error/500`    | `Error500Component`     | —                 | нигде не используется                            |
 | `**`            | `Error404Component`     | —                 | fallback                                         |
 
-Маршруты плоские и eager; lazy loading нет.
+Маршрут `/` загружается eager (`component: HomePageComponent`). Остальные page routes (`/chat`, `/chat/:chatId`, `/login`, `/test`, `/error/401`, `/error/403`, `/error/500`, `**`) загружаются lazy через `loadComponent`. Guards и `withComponentInputBinding()` не изменились: `IsAuthorized` на `/chat` (`canActivate` и `canActivateChild`) и `/test` (`canActivate`); `/chat/:chatId` наследует guard родителя.
 
 ## Слои
 
 ### UI
 
-`src/app/pages/**`: `AppComponent` (header, principal, logout), `HomePageComponent`, `LoginPageComponent`, `ChatPageComponent`, `ChatViewPageComponent`, `TestPageComponent`, `Error*Component`. PrimeNG и Tailwind используются прямо в шаблонах.
+`src/app/pages/**`: `AppComponent` (native Tailwind shell: header, Home link, Login link, account `<details>` с displayName и logout), `HomePageComponent`, `LoginPageComponent`, `ChatPageComponent`, `ChatViewPageComponent`, `TestPageComponent`, `Error*Component`. PrimeNG и Tailwind используются прямо в шаблонах.
+
+### Тема и оболочка
+
+- `providePrimeNG` в `src/app/app.config.ts` использует selective Aura preset `AuraSelective` (`@primeuix/themes/aura/base` плюс `button`, `inputgroup`, `inputtext`, `ripple`, `skeleton`, `textarea`); полный preset Aura не импортируется. Страницы с PrimeNG-компонентами вынесены в lazy chunks.
+- `AppComponent` переработан на нативные Tailwind-элементы без PrimeNG shell-стека (кнопок, меню и иконок PrimeNG): Home link `routerLink="/"` с `aria-label="Home"`, анонимный Login `routerLink="/login"`, авторизованный `<details>/<summary>` с `displayName` и logout-кнопкой, вызывающей `AuthService.signOut()` с переходом на `/`. Наблюдаемые взаимодействия и `currentPrincipal` сохранены; PrimeNG-части оболочки заменены и не загружаются eager.
 
 ### Сервисы и DI
 
-Сервисы регистрируются через `InjectionToken` + `*Impl` в `app.config.ts`; потребители используют `@Inject(TOKEN)`.
+Сервисы регистрируются через `InjectionToken` + `*Impl` в `app.config.ts`; потребители используют `inject(TOKEN)`.
 
 | Token              | Реализация            | Файл                                   | Роль                                                                                          |
 | ------------------ | --------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -165,14 +172,14 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 - Как обрабатывать `ProblemDetail` в UI и допустимо ли поведение interceptor с `NEVER`.
 - SSE payload, имена событий, порядок, reconnect и гарантии доставки не определены в backend REST Spec; нужен отдельный контракт.
 - Auth/session и chat UI не специфицированы; создавать их Specs преждевременно без согласованных требований.
-- Фактическое поведение `ng serve`, CORS/SSE и production reverse proxy не проверялось. `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format:check` и headless-тесты проходят; production proxy проверен только статически.
+- Фактическое поведение `ng serve`, CORS/SSE и production reverse proxy не проверялось. `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format:check` и `npm test` проходят; production proxy проверен только статически.
 - Реальные схемы ответов и коды ошибок backend не проверялись в runtime; источник — backend Spec и код.
 
 ## Карта файлов
 
 - `src/main.ts` — bootstrap.
-- `src/app/app.config.ts` — DI, providers, router, PrimeNG.
-- `src/app/app.routes.ts` — маршруты.
+- `src/app/app.config.ts` — DI, providers, router, PrimeNG (selective Aura).
+- `src/app/app.routes.ts` — маршруты (`/` eager, остальные lazy через `loadComponent`).
 - `src/app/pages/**` — UI-компоненты.
 - `src/app/service/**` — HTTP-сервисы и токены.
 - `src/app/security/**` — principal, guards, директивы.
@@ -181,3 +188,4 @@ Audit baseline: commit `7ad8e00`, дата 2026-11-01, плюс рабочее �
 - `src/environments/**` — адреса сервисов и заголовок identity.
 - `src/app/**/*.spec.ts` — поведенческие тесты.
 - `src/testing/fakes.ts` — тестовые дублёры сервисов, `FakeEventSource`, фабрики данных.
+- `src/testing/vitest-setup.ts` — setup для Vitest (jsdom).
